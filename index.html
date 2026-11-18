@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f5"><meta name="description" content="A fictional life, branching outward. Explore an interactive profile mind map."><title>tangkai · A life, branching outward</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="brand" href="./" id="brand">tangkai</a><span class="demo">A fictional profile</span></header>
+<main>
+<section class="intro"><p class="eyebrow">ONE PERSON, MANY THREADS</p><h1>A life, branching outward.</h1><p>Meet Maya Vale, a fictional ceramicist, field recorder and neighborhood gardener. Follow the connections between what she makes, learns and cares about.</p></section>
+<section aria-label="Interactive profile mind map" class="map-section">
+<div class="map-heading"><h2>The map</h2><span id="count"></span></div>
+<div class="viewport" id="viewport" tabindex="0" role="application" aria-label="Profile mind map. Use arrow keys to pan, plus and minus to zoom, and zero to fit. A text version follows below."><svg id="map" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g id="scene"><g id="edges"></g><g id="nodes"></g></g></svg><div class="map-note">Drag to wander · pinch to explore</div><output id="zoom" aria-live="polite">Fit</output></div>
+<div class="toolbar" aria-label="Map controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit">Fit whole map</button><button id="read-size">Reading size</button><label class="jump">Explore a branch<select id="branch"><option value="all">All five areas</option></select></label></div>
+<p class="hint">Five color-coded areas, with threads and little details branching out. Zoom in to read the cards, or choose a branch to explore one area at a time.</p>
+</section>
+<section class="guide"><h2>A few ways in</h2><div id="branch-cards" class="branch-cards"></div></section>
+<details class="text-version"><summary>Read the whole profile as text</summary><div id="outline"></div></details>
+<footer><p>Every name, place, project and activity in this profile is invented for this demo.</p><a id="source" href="https://github.com/irvan-putra/tangkai">View the source</a><p class="keys">Keyboard: arrows to pan · + / − to zoom · 0 to fit</p></footer>
+</main><script type="module" src="app.js"></script>
+</body></html>

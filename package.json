@@ -1,0 +1,14 @@
+{
+  "name": "tangkai",
+  "version": "0.1.0",
+  "description": "A fictional profile told as an interactive branching mind map",
+  "scripts": {
+    "test": "node tests/smoke.cjs"
+  },
+  "license": "AGPL-3.0-or-later",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  },
+  "private": true,
+  "type": "module"
+}
