@@ -2,6 +2,8 @@
 
 An interactive profile mind map, with one fictional person at the center and five color-coded areas branching into 21 threads and 32 details.
 
+Live: <https://vanipy.com/tangkai/> (GitHub Pages from this repo).
+
 All profile names, places, projects and activities are invented. This is not a renamed or redacted real profile. The public implementation was written independently, with no private profile data, images or asset bundles.
 
 ## Explore
