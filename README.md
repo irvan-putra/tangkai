@@ -39,3 +39,7 @@ The Pages workflow runs these tests, uploads seven-day screenshots, and publishe
 ## License
 
 AGPL-3.0-or-later. See `LICENSE`.
+
+---
+
+Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
