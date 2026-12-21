@@ -5,11 +5,13 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -34,15 +36,17 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
-    /** What the map actually does on a phone; the payload caption describes the site's buttons. */
-    private static final String MAP_HINT = "Pinch to zoom, drag to pan, tap a card.";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
     private FrameLayout root;
     private Payload payload;
     private MapView mapView;
-    private TextView footer;
+    private LinearLayout bar;
+    private TextView headerTitle;
+    private TextView refreshButton;
+    private TextView pairingButton;
+    private TextView meta;
     private LinearLayout tabs;
     private FrameLayout content;
     private int tab;
@@ -156,12 +160,25 @@ public final class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout bar = row();
+        bar = row();
         bar.setPadding(dp(16), dp(12), dp(8), dp(4));
-        TextView name = title("tangkai", 20f);
-        bar.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(button("Refresh", this::refresh));
-        bar.addView(button("Pairing", this::showPairing));
+        headerTitle = title("tangkai", 20f);
+        bar.addView(headerTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        meta = new TextView(this);
+        meta.setTextSize(10f);
+        meta.setTextColor(MUTED);
+        meta.setSingleLine(true);
+        meta.setEllipsize(TextUtils.TruncateAt.END);
+        meta.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        meta.setPadding(dp(8), 0, dp(6), 0);
+        bar.addView(meta, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        refreshButton = button("Refresh", this::refresh);
+        bar.addView(refreshButton);
+        pairingButton = button("Pairing", this::showPairing);
+        bar.addView(pairingButton);
+        bar.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) fitMeta();
+        });
         column.addView(bar);
 
         tabs = row();
@@ -174,47 +191,49 @@ public final class MainActivity extends Activity {
         content = new FrameLayout(this);
         column.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        footer = body("", 12f, MUTED);
-        footer.setPadding(dp(16), dp(6), dp(16), dp(12));
-        footer.setBackgroundColor(PAPER);
-        footer.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (bottom - top != oldBottom - oldTop) reserveFooterSpace();
-        });
-        column.addView(footer);
-
         root.removeAllViews();
         root.addView(column);
         render();
     }
 
+    /** The quiet line beside the title: how many cards, and when the copy was last refreshed. */
+    private String metaText() {
+        String status = prefs.status() == null ? "" : prefs.status().trim();
+        if (payload == null) return status;
+        String count = payload.cardCount() + " cards";
+        if (status.isEmpty() || status.startsWith("Updated")) status = updated();
+        return status.isEmpty() ? count : count + " · " + status;
+    }
+
+    private String updated() {
+        long at = prefs.fetchedAt();
+        if (at <= 0) return "";
+        return "updated " + android.text.format.DateFormat.getTimeFormat(this).format(new Date(at));
+    }
+
     /**
-     * Keep the end of every tab clear of the footer. The reserve comes from the footer's measured
-     * height, so it follows the system text size, and it is applied to the scroll content and to the
-     * map rather than guessed.
+     * Fit that line into the space the header has left. The time goes before the count, because the
+     * header stays one row at any text size.
      */
-    private void reserveFooterSpace() {
-        if (footer == null || content == null || footer.getHeight() == 0) return;
-        int reserve = footer.getHeight() + dp(8);
-        for (int i = 0; i < content.getChildCount(); i++) {
-            View child = content.getChildAt(i);
-            if (child instanceof ScrollView) {
-                View inner = ((ScrollView) child).getChildAt(0);
-                if (inner == null) continue;
-                int bottom = dp(28) + reserve;
-                if (inner.getPaddingBottom() != bottom) {
-                    inner.setPadding(inner.getPaddingLeft(), inner.getPaddingTop(), inner.getPaddingRight(), bottom);
-                }
-            } else {
-                ViewGroup.LayoutParams params = child.getLayoutParams();
-                if (params instanceof ViewGroup.MarginLayoutParams) {
-                    ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
-                    if (margins.bottomMargin != reserve) {
-                        margins.bottomMargin = reserve;
-                        child.setLayoutParams(margins);
-                    }
-                }
-            }
+    private void fitMeta() {
+        if (meta == null || bar == null || bar.getWidth() <= 0) return;
+        int titleWidth = (int) Math.ceil(headerTitle.getPaint().measureText(headerTitle.getText().toString()))
+                + headerTitle.getPaddingLeft() + headerTitle.getPaddingRight();
+        int room = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight()
+                - titleWidth - refreshButton.getWidth() - pairingButton.getWidth()
+                - meta.getPaddingLeft() - meta.getPaddingRight() - dp(8);
+        room = Math.max(0, room);
+        if (meta.getMaxWidth() != room) meta.setMaxWidth(room);
+        if (room < dp(40)) {
+            meta.setVisibility(View.GONE);
+            return;
         }
+        meta.setVisibility(View.VISIBLE);
+        String full = metaText();
+        String count = payload == null ? full : payload.cardCount() + " cards";
+        Paint paint = meta.getPaint();
+        String text = paint.measureText(full) <= room || full.equals(count) ? full : count;
+        if (!text.contentEquals(meta.getText())) meta.setText(text);
     }
 
     private View tabButton(String label, int index) {
@@ -226,7 +245,7 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         prefs.setStatus("Fetching…");
-        if (footer != null) footer.setText("Fetching…");
+        if (meta != null) meta.setText(metaText());
         String url = prefs.feedUrl();
         String key = prefs.privateKey();
         new Thread(() -> {
@@ -258,33 +277,24 @@ public final class MainActivity extends Activity {
             tabs.getChildAt(i).setAlpha(i == tab ? 1f : 0.45f);
         }
         content.removeAllViews();
+        if (meta != null) meta.setText(metaText());
         if (payload == null) {
             content.addView(scrollOf(body(prefs.status().isEmpty() ? "Nothing on the phone yet." : prefs.status(), 15f, MUTED)));
-            if (footer != null) footer.setText(prefs.status());
+            if (meta != null) meta.post(this::fitMeta);
             return;
         }
         if (tab == 0) {
             if (mapView == null) {
                 mapView = new MapView(this);
-                mapView.setListener(item -> {
-                    if (item == null) {
-                        footer.setText(MAP_HINT);
-                    } else {
-                        footer.setText(item.node.name + (item.node.status.isEmpty() ? "" : " · " + item.node.status));
-                    }
-                });
                 mapView.setPayload(payload);
             }
             content.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (footer != null) footer.setText(withStatus(MAP_HINT));
         } else if (tab == 1) {
             content.addView(outline());
-            if (footer != null) footer.setText(payload.title + " · " + payload.cardCount() + " cards");
         } else {
             content.addView(scrollOf(notes()));
-            if (footer != null) footer.setText(prefs.status());
         }
-        if (footer != null) footer.post(this::reserveFooterSpace);
+        if (meta != null) meta.post(this::fitMeta);
     }
 
     private View outline() {
@@ -356,12 +366,6 @@ public final class MainActivity extends Activity {
             }
         }
         return scroll;
-    }
-
-    /** The hint, with the fetch state after it when there is one to show. */
-    private String withStatus(String hint) {
-        String status = prefs.status();
-        return status == null || status.isEmpty() ? hint : hint + "  ·  " + status;
     }
 
     private int areaColor(int index) {

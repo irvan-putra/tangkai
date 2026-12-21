@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- The footer bar is removed. Every tab runs to the bottom edge.
+- The header carries the card count and the time of the last refresh, small and quiet,
+  beside the title. At a large text size the time drops before the count so the header
+  stays one row.
+- The zoom and pan hint is removed.
+
 ## 0.1.2
 
 - The footer no longer overlaps the content. Every tab reserves the footer's measured
