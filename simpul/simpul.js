@@ -355,6 +355,36 @@ function wireMap() {
     $('#branch').onchange = (event) => focus(event.target.value);
 }
 
+function buildOutline() {
+    const body = $('#outline');
+    body.replaceChildren();
+    for (const area of laid.filter((n) => n.depth === 1)) {
+        const section = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = `${area.node.emoji || ''} ${area.node.name}`.trim();
+        const list = document.createElement('ul');
+        for (const thread of area.node.children || []) {
+            const item = document.createElement('li');
+            const name = document.createElement('strong');
+            name.textContent = thread.name;
+            item.append(name);
+            if (thread.status) {
+                const status = document.createElement('span');
+                status.textContent = thread.status;
+                item.append(status);
+            }
+            for (const piece of thread.children || []) {
+                const span = document.createElement('span');
+                span.textContent = `${piece.name}: ${piece.status || ''}`.trim();
+                item.append(span);
+            }
+            list.append(item);
+        }
+        section.append(heading, list);
+        body.append(section);
+    }
+}
+
 function buildChrome(data) {
     const header = document.createElement('section');
     header.className = 'intro';
@@ -372,7 +402,7 @@ function buildChrome(data) {
 
     const nav = document.createElement('nav');
     nav.className = 'simpul-nav';
-    for (const [href, label] of [['#map', 'The map'], ['#status', 'Where things stand'], ['#read', 'How you work'], ['#notes', 'Notes on you']]) {
+    for (const [href, label] of [['#map', 'The map'], ['#status', 'Where things stand'], ['#read', 'How you work'], ['#notes', 'Notes on you'], ['../', 'The example map']]) {
         const link = document.createElement('a');
         link.href = href;
         link.textContent = label;
@@ -505,47 +535,15 @@ function buildChrome(data) {
     summary.textContent = 'Read the whole map as text';
     const outlineBody = document.createElement('div');
     outlineBody.id = 'outline';
-    for (const area of laid.filter((n) => n.depth === 1)) {
-        const section = document.createElement('section');
-        const heading = document.createElement('h3');
-        heading.textContent = `${area.node.emoji || ''} ${area.node.name}`.trim();
-        const ul = document.createElement('ul');
-        for (const thread of area.node.children || []) {
-            const li = document.createElement('li');
-            const strong = document.createElement('strong');
-            strong.textContent = thread.name;
-            li.append(strong);
-            if (thread.status) {
-                const span = document.createElement('span');
-                span.textContent = thread.status;
-                li.append(span);
-            }
-            for (const piece of thread.children || []) {
-                const span = document.createElement('span');
-                span.textContent = `${piece.name}: ${piece.status || ''}`.trim();
-                li.append(span);
-            }
-            ul.append(li);
-        }
-        section.append(heading, ul);
-        outlineBody.append(section);
-    }
     outline.append(summary, outlineBody);
 
     const closing = document.createElement('p');
     closing.className = 'closing';
     closing.textContent = data.closing;
-    const footer = document.createElement('footer');
-    const note = document.createElement('p');
-    note.textContent = data.notes.closing;
-    const link = document.createElement('a');
-    link.href = '../';
-    link.textContent = 'The example map';
-    footer.append(note, link);
 
     mapSection.querySelector('.hint').textContent = data.caption || '';
     const content = $('#locked-content');
-    content.append(header, nav, mapSection, areasSection, status, read, notes, outline, closing, footer);
+    content.append(header, nav, mapSection, areasSection, status, read, notes, outline, closing);
     content.hidden = false;
 }
 
@@ -567,6 +565,7 @@ async function open(passphrase) {
 
     buildMap(data.map);
     wireMap();
+    buildOutline();
 
     const select = $('#branch');
     const all = document.createElement('option');
