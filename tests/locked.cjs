@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
     assert.equal(await mod.decryptEnvelope(sample, 'a test passphrase'), '{"a":1}', 'round trip');
     await assert.rejects(() => mod.decryptEnvelope(sample, 'another passphrase'), 'wrong passphrase must fail');
 
-    const shipped = JSON.parse(fs.readFileSync(path.join(root, 'locked/data.bin'), 'utf8'));
+    const shipped = JSON.parse(fs.readFileSync(path.join(root, 'feed/index.txt'), 'utf8'));
     assert.deepEqual(Object.keys(shipped).sort(), ['cipher', 'data', 'kdf', 'v']);
     assert.equal(shipped.v, 1);
     assert.equal(shipped.kdf.name, 'PBKDF2-SHA-256');
@@ -20,7 +20,7 @@ const root = path.resolve(__dirname, '..');
     assert.ok(shipped.data.length > 1000, 'ciphertext present');
     await assert.rejects(() => mod.decryptEnvelope(shipped, 'not the passphrase'), 'shipped file must fail closed');
 
-    const blob = fs.readFileSync(path.join(root, 'locked/data.bin'), 'utf8');
+    const blob = fs.readFileSync(path.join(root, 'feed/index.txt'), 'utf8');
     for (const marker of ['children', 'status', 'Irvan', 'mind map', 'thread']) {
         assert.ok(!blob.includes(marker), `no readable text in the shipped file: ${marker}`);
     }

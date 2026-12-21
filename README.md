@@ -18,7 +18,7 @@ Fit view is an overview, not a reading view, especially on phones. Reading size 
 
 ## The locked page
 
-`/locked/` is a second, independent page. It asks for a passphrase, fetches `locked/data.bin`, and decrypts it in the browser with WebCrypto (PBKDF2-SHA-256 over the passphrase, AES-256-GCM over the payload). The repository holds only the ciphertext; the passphrase is kept outside it, and a wrong one fails closed with nothing rendered. The demo at `/` is unaffected and needs no passphrase.
+`/locked/` is a second, independent page. It asks for a passphrase, fetches `feed/index.txt`, and decrypts it in the browser with WebCrypto (PBKDF2-SHA-256 over the passphrase, AES-256-GCM over the payload). One ciphertext serves both the page and the app. The repository holds only the ciphertext; the passphrase is kept outside it, and a wrong one fails closed with nothing rendered. The demo at `/` is unaffected and needs no passphrase.
 
 ## Run locally
 

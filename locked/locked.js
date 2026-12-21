@@ -548,8 +548,8 @@ function buildChrome(data) {
 }
 
 async function open(passphrase) {
-    const response = await fetch('data.bin', { cache: 'no-store' });
-    if (!response.ok) throw new Error('data.bin is missing');
+    const response = await fetch('../feed/index.txt', { cache: 'no-store' });
+    if (!response.ok) throw new Error('the payload is missing');
     const envelope = await response.json();
     const text = await decryptEnvelope(envelope, passphrase);
     const data = JSON.parse(text);
