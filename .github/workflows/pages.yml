@@ -30,7 +30,7 @@ jobs:
           name: visual-checks
           path: test-results/tangkai-*.png
           retention-days: 7
-      - run: mkdir _site && cp index.html style.css app.js data.js _site/ && mkdir _site/benak && cp benak/index.html benak/benak.js benak/benak.css benak/crypto.js benak/data.bin _site/benak/
+      - run: mkdir _site && cp index.html style.css app.js data.js _site/ && mkdir _site/locked && cp locked/index.html locked/locked.js locked/locked.css locked/crypto.js locked/data.bin _site/locked/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
