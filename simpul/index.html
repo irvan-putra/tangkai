@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf8f5">
+<meta name="robots" content="noindex, nofollow">
+<title>Simpul</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="simpul.css">
+</head>
+<body>
+<header><a class="brand" href="../">tangkai</a><span class="demo">Locked</span></header>
+<main>
+<section class="intro gate" id="gate">
+<p class="eyebrow">PASSPHRASE</p>
+<h1>Simpul</h1>
+<p>This page opens with a passphrase. What is inside is encrypted in the repository; without the passphrase the page holds nothing readable.</p>
+<form id="unlock" autocomplete="off">
+<label for="pass">Passphrase</label>
+<input id="pass" name="pass" type="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off">
+<button type="submit" id="go">Open</button>
+</form>
+<p class="gate-note" id="gate-note" role="status" aria-live="polite"></p>
+</section>
+<div id="locked-content" hidden></div>
+</main>
+<p class="ai-note">Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.</p>
+<script type="module" src="simpul.js"></script>
+</body>
+</html>

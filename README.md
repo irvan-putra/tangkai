@@ -16,6 +16,10 @@ All profile names, places, projects and activities are invented. This is not a r
 
 Fit view is an overview, not a reading view, especially on phones. Reading size centers the profile at 100%; pan from there to read individual cards.
 
+## The locked page
+
+`/simpul/` is a second, independent page. It asks for a passphrase, fetches `simpul/data.bin`, and decrypts it in the browser with WebCrypto (PBKDF2-SHA-256 over the passphrase, AES-256-GCM over the payload). The repository holds only the ciphertext; the passphrase is kept outside it, and a wrong one fails closed with nothing rendered. The demo at `/` is unaffected and needs no passphrase.
+
 ## Run locally
 
 Serve this folder with any static HTTP server, for example `python3 -m http.server 8000`. Open the local address it prints. No build step, account, analytics or remote runtime dependency is needed. Do not open `index.html` directly as a file, since browsers restrict JavaScript modules on file URLs.
@@ -31,6 +35,8 @@ npm ci
 npx playwright install chromium
 npm test
 ```
+
+`npm test` runs two checks: a Node check of the encryption module and of the sealed file (round trip, wrong passphrase rejected, no readable text in the page or the envelope), then the Chromium smoke test.
 
 The Chromium smoke test checks 320, 390 and 1280px layouts, 59 cards / 58 connections, card collisions, text overflow, page overflow, zoom, pointer drag, keyboard pan, fit, branch focus, multi-touch pinch, and the text outline. It saves screenshots for visual review. These tests do not establish compatibility with every mobile browser or a physical device.
 
