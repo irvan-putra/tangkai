@@ -16,9 +16,9 @@ All profile names, places, projects and activities are invented. This is not a r
 
 Fit view is an overview, not a reading view, especially on phones. Reading size centers the profile at 100%; pan from there to read individual cards.
 
-## The locked page
+## The feed
 
-`/locked/` is a second, independent page. It asks for a passphrase, fetches `feed/index.txt`, and decrypts it in the browser with WebCrypto (PBKDF2-SHA-256 over the passphrase, AES-256-GCM over the payload). One ciphertext serves both the page and the app. The repository holds only the ciphertext; the passphrase is kept outside it, and a wrong one fails closed with nothing rendered. The demo at `/` is unaffected and needs no passphrase.
+`feed/index.txt` is an encrypted payload, not a page: PBKDF2-SHA-256 over a passphrase derives an AES-256-GCM key, and the file holds only the salt, the IV, the iteration count and the ciphertext. The Android app reads it, keeps the passphrase in the device keystore and decrypts on the device. A wrong passphrase fails closed. Nothing under `feed/` renders in a browser, and the demo at `/` needs no passphrase.
 
 ## Run locally
 
@@ -36,7 +36,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` runs two checks: a Node check of the encryption module and of the sealed file (round trip, wrong passphrase rejected, no readable text in the page or the envelope), then the Chromium smoke test.
+`npm test` runs two checks: a Node check of the sealed payload (envelope shape, 310,000 PBKDF2 rounds, AES-256-GCM, no readable text), then the Chromium smoke test.
 
 The Chromium smoke test checks 320, 390 and 1280px layouts, 59 cards / 58 connections, card collisions, text overflow, page overflow, zoom, pointer drag, keyboard pan, fit, branch focus, multi-touch pinch, and the text outline. It saves screenshots for visual review. These tests do not establish compatibility with every mobile browser or a physical device.
 
