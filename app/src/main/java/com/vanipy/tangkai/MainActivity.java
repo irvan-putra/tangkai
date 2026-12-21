@@ -23,7 +23,9 @@ import android.widget.Toast;
 
 import java.security.KeyPair;
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /** Pair once, then read the map and the notes. The last copy stays on the phone. */
 public final class MainActivity extends Activity {
@@ -32,6 +34,8 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
+    /** What the map actually does on a phone; the payload caption describes the site's buttons. */
+    private static final String MAP_HINT = "Pinch to zoom, drag to pan, tap a card.";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
@@ -228,14 +232,20 @@ public final class MainActivity extends Activity {
         if (tab == 0) {
             if (mapView == null) {
                 mapView = new MapView(this);
-                mapView.setListener(item -> footer.setText(item.node.name + (item.node.status.isEmpty() ? "" : " · " + item.node.status)));
+                mapView.setListener(item -> {
+                    if (item == null) {
+                        footer.setText(MAP_HINT);
+                    } else {
+                        footer.setText(item.node.name + (item.node.status.isEmpty() ? "" : " · " + item.node.status));
+                    }
+                });
                 mapView.setPayload(payload);
             }
             content.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (footer != null) footer.setText(payload.title + " · " + payload.cardCount() + " cards · " + prefs.status());
+            if (footer != null) footer.setText(withStatus(MAP_HINT));
         } else if (tab == 1) {
-            content.addView(scrollOf(outline()));
-            if (footer != null) footer.setText(payload.caption);
+            content.addView(outline());
+            if (footer != null) footer.setText(payload.title + " · " + payload.cardCount() + " cards");
         } else {
             content.addView(scrollOf(notes()));
             if (footer != null) footer.setText(prefs.status());
@@ -243,25 +253,85 @@ public final class MainActivity extends Activity {
     }
 
     private View outline() {
+        ScrollView scroll = new ScrollView(this);
         LinearLayout column = column();
-        column.addView(title(payload.title, 22f));
-        column.addView(body(payload.intro, 14f, MUTED));
-        column.addView(body(payload.fact, 12f, MUTED));
-        for (Payload.Node area : payload.map.children) {
-            column.addView(sectionHeading((area.emoji.isEmpty() ? "" : area.emoji + " ") + area.name));
-            if (!area.status.isEmpty()) column.addView(body(area.status, 13f, MUTED));
-            for (Payload.Node thread : area.children) {
-                TextView name = body(thread.name, 15f, INK);
-                name.setTypeface(Typeface.DEFAULT_BOLD);
-                column.addView(name);
-                if (!thread.status.isEmpty()) column.addView(body(thread.status, 13f, MUTED));
-                for (Payload.Node piece : thread.children) {
-                    column.addView(body("· " + piece.name + (piece.status.isEmpty() ? "" : ": " + piece.status), 13f, MUTED));
+        scroll.addView(column);
+        List<TextView> sections = new ArrayList<>();
+        for (int i = 0; i < payload.map.children.size(); i++) sections.add(null);
+        for (Outline.Row row : Outline.rows(payload)) {
+            switch (row.kind) {
+                case Outline.TITLE:
+                    column.addView(title(row.text, 22f));
+                    break;
+                case Outline.LEDE:
+                    column.addView(body(row.text, 15f, INK));
+                    break;
+                case Outline.FACT:
+                    column.addView(body(row.text, 12f, MUTED));
+                    break;
+                case Outline.INDEX:
+                    column.addView(label(row.text));
+                    break;
+                case Outline.AREA_LINK: {
+                    TextView link = body(row.text, 15f, areaColor(row.area));
+                    link.setTypeface(Typeface.DEFAULT_BOLD);
+                    link.setPadding(dp(2), dp(8), dp(2), dp(8));
+                    int area = row.area;
+                    link.setOnClickListener(v -> {
+                        TextView target = sections.get(area);
+                        if (target != null) scroll.smoothScrollTo(0, Math.max(0, target.getTop() - dp(12)));
+                    });
+                    column.addView(link);
+                    break;
                 }
+                case Outline.AREA: {
+                    TextView heading = title(row.text, 21f);
+                    heading.setTextColor(areaColor(row.area));
+                    heading.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+                    heading.setPadding(0, dp(30), 0, dp(2));
+                    sections.set(row.area, heading);
+                    column.addView(heading);
+                    break;
+                }
+                case Outline.AREA_NOTE:
+                    column.addView(body(row.text, 13f, MUTED));
+                    break;
+                case Outline.THREAD: {
+                    TextView thread = body(row.text, 15f, INK);
+                    thread.setTypeface(Typeface.DEFAULT_BOLD);
+                    thread.setPadding(dp(12), dp(12), 0, dp(1));
+                    column.addView(thread);
+                    break;
+                }
+                case Outline.THREAD_NOTE: {
+                    TextView note = body(row.text, 13f, MUTED);
+                    note.setPadding(dp(12), 0, 0, 0);
+                    column.addView(note);
+                    break;
+                }
+                case Outline.PIECE: {
+                    TextView piece = body("· " + row.text, 13f, MUTED);
+                    piece.setPadding(dp(26), dp(1), 0, dp(1));
+                    column.addView(piece);
+                    break;
+                }
+                default:
+                    column.addView(body(row.text, 12f, MUTED));
+                    break;
             }
         }
-        column.addView(body(payload.closing, 12f, MUTED));
-        return column;
+        return scroll;
+    }
+
+    /** The hint, with the fetch state after it when there is one to show. */
+    private String withStatus(String hint) {
+        String status = prefs.status();
+        return status == null || status.isEmpty() ? hint : hint + "  ·  " + status;
+    }
+
+    private int areaColor(int index) {
+        if (index < 0) return INK;
+        return MapView.PALETTE[index % MapView.PALETTE.length];
     }
 
     private View notes() {

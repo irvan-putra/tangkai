@@ -21,7 +21,7 @@ public final class MapView extends View {
         void onCard(MapLayout.Item item);
     }
 
-    private static final int[] PALETTE = {0xFF4F9181, 0xFFC07A52, 0xFF6F8FB8, 0xFFA87FA8, 0xFF8F9A5F};
+    static final int[] PALETTE = {0xFF4F9181, 0xFFC07A52, 0xFF6F8FB8, 0xFFA87FA8, 0xFF8F9A5F};
     private static final int ROOT_COLOR = 0xFF3E7C6D;
     private static final float NAME_LINE = 19f;
     private static final float STATUS_LINE = 15.5f;
