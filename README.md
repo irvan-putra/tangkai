@@ -60,8 +60,10 @@ payload is published to the new key. The last decrypted document stays on the ph
 with no network.
 
 Install the signed APK from [Releases](https://github.com/irvan-putra/tangkai/releases) on
-Android 8.0 or later. Updates are manual: install the new APK over the old one, same package
-and signer, and the pairing key and the stored copy survive. There is no in-app updater.
+Android 8.0 or later. Updates are manual: install the new APK over the old one. It is the same
+package and signer, so Android should keep the pairing key and the stored copy, but this
+repository has no upgrade proof for that yet: nobody has installed one release over another on
+a phone and checked. There is no in-app updater.
 
 ## The sealed feed
 
