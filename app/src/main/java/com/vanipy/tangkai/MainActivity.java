@@ -176,11 +176,45 @@ public final class MainActivity extends Activity {
 
         footer = body("", 12f, MUTED);
         footer.setPadding(dp(16), dp(6), dp(16), dp(12));
+        footer.setBackgroundColor(PAPER);
+        footer.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) reserveFooterSpace();
+        });
         column.addView(footer);
 
         root.removeAllViews();
         root.addView(column);
         render();
+    }
+
+    /**
+     * Keep the end of every tab clear of the footer. The reserve comes from the footer's measured
+     * height, so it follows the system text size, and it is applied to the scroll content and to the
+     * map rather than guessed.
+     */
+    private void reserveFooterSpace() {
+        if (footer == null || content == null || footer.getHeight() == 0) return;
+        int reserve = footer.getHeight() + dp(8);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child instanceof ScrollView) {
+                View inner = ((ScrollView) child).getChildAt(0);
+                if (inner == null) continue;
+                int bottom = dp(28) + reserve;
+                if (inner.getPaddingBottom() != bottom) {
+                    inner.setPadding(inner.getPaddingLeft(), inner.getPaddingTop(), inner.getPaddingRight(), bottom);
+                }
+            } else {
+                ViewGroup.LayoutParams params = child.getLayoutParams();
+                if (params instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                    if (margins.bottomMargin != reserve) {
+                        margins.bottomMargin = reserve;
+                        child.setLayoutParams(margins);
+                    }
+                }
+            }
+        }
     }
 
     private View tabButton(String label, int index) {
@@ -250,6 +284,7 @@ public final class MainActivity extends Activity {
             content.addView(scrollOf(notes()));
             if (footer != null) footer.setText(prefs.status());
         }
+        if (footer != null) footer.post(this::reserveFooterSpace);
     }
 
     private View outline() {

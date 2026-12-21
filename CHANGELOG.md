@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- The footer no longer overlaps the content. Every tab reserves the footer's measured
+  height at the end of its scroll content, the map is held above it, and the footer is
+  opaque.
+
 ## 0.1.1
 
 - The Text screen leads with the five areas, each one tappable to jump to its
