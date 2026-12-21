@@ -1,6 +1,6 @@
 {
   "name": "tangkai",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A fictional profile told as an interactive branching mind map",
   "scripts": {
     "test": "node tests/feed.cjs && node tests/smoke.cjs"
