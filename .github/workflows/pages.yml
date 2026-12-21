@@ -30,7 +30,9 @@ jobs:
           name: visual-checks
           path: test-results/tangkai-*.png
           retention-days: 7
-      - run: mkdir _site && cp index.html style.css app.js data.js _site/ && mkdir _site/feed && cp feed/index.txt _site/feed/
+      - name: The feed is ciphertext and nothing else
+        run: python3 tools/publish_payload.py --check pages-base/feed/index.txt
+      - run: mkdir _site && cp -r pages-base/. _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

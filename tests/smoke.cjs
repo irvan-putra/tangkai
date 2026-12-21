@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'), http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),out=process.env.ARTIFACT_DIR||'/downloads';fs.mkdirSync(out,{recursive:true});
+const root=path.resolve(__dirname,'../pages-base'),out=process.env.ARTIFACT_DIR||'/downloads';fs.mkdirSync(out,{recursive:true});
 const server=process.env.BASE_URL?null:http.createServer((req,res)=>{const file=path.join(root,req.url==='/'?'index.html':req.url.split('?')[0]);if(!file.startsWith(root)||!fs.existsSync(file)){res.writeHead(404);res.end();return}res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file))}).listen(8765);
 (async()=>{const browser=await chromium.launch();try{for(const width of [320,390,1280]){
  const page=await browser.newPage({viewport:{width,height:1000},hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.BASE_URL||'http://localhost:8765/');await page.waitForFunction(()=>window.mapState);const state=()=>page.evaluate(()=>window.mapState());const initial=await state();assert.equal(initial.nodes.length,59);assert.equal(initial.connections,58);

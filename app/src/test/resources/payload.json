@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "generated": "2026-12-21",
+  "header": {"title": "A map", "fact": "21 Dec 2026", "intro": "Two sentences about the map."},
+  "caption": "Five areas, thirty threads.",
+  "map": {
+    "key": "root", "name": "Root", "status": "Nov 2026", "emoji": "A",
+    "children": [
+      {"key": "one", "name": "Area one", "status": "6 threads", "emoji": "B", "children": [
+        {"key": "one-a", "name": "Thread A", "status": "Done", "emoji": "C", "children": [
+          {"key": "one-a-1", "name": "Piece one", "status": "a note about the piece", "emoji": "D"},
+          {"key": "one-a-2", "name": "Piece two", "status": "another note", "emoji": "E"}
+        ]},
+        {"key": "one-b", "name": "Thread B", "status": "In flight", "emoji": "F", "children": [
+          {"key": "one-b-1", "name": "Piece three", "status": "third note", "emoji": "G"}
+        ]}
+      ]},
+      {"key": "two", "name": "Area two", "status": "4 threads", "emoji": "H", "children": [
+        {"key": "two-a", "name": "Thread C", "status": "Parked", "emoji": "I", "children": [
+          {"key": "two-a-1", "name": "Piece four", "status": "fourth note", "emoji": "J"}
+        ]}
+      ]}
+    ]
+  },
+  "stand": [{"number": 1, "name": "First row", "detail": "What happened there.", "value": "Done"}],
+  "traits": [{"name": "A trait", "detail": "How it shows."}],
+  "callout": {"title": "A read", "body": "Not a verdict."},
+  "notes": {
+    "title": "Notes",
+    "fact": "21 Dec 2026",
+    "intro": "What this is.",
+    "sections": [
+      {"title": "Who", "blocks": [
+        {"type": "p", "text": "A paragraph."},
+        {"type": "list", "items": ["one", "two"]}
+      ]}
+    ],
+    "closing": "Nothing here is published."
+  },
+  "closing": "Mapped and checked."
+}

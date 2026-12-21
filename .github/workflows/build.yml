@@ -1,0 +1,33 @@
+name: build
+
+# Compiles the app and runs the JVM tests on every push. No signing, no release:
+# the signed APK comes from the release workflow, run by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Unit tests (crypto, payload, layout)
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Build the debug APK
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tangkai-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7

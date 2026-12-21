@@ -16,31 +16,50 @@ All profile names, places, projects and activities are invented. This is not a r
 
 Fit view is an overview, not a reading view, especially on phones. Reading size centers the profile at 100%; pan from there to read individual cards.
 
+## The app
+
+`com.vanipy.tangkai`, the Android app in `app/`, reads the sealed payload and shows the map and the notes. It pairs once: the app makes a P-256 key, shows the public key, and the payload is encrypted to that key, so it opens without a passphrase and nothing on the web can read it. A new key replaces the old one and clears the copy on the phone. The last decrypted document stays on the phone and opens without a network.
+
+Screens: the map drawn natively (pinch, drag, tap a card to read it), the text outline, and the notes with where things stand and how you work.
+
 ## The feed
 
-`feed/index.txt` is an encrypted payload, not a page: PBKDF2-SHA-256 over a passphrase derives an AES-256-GCM key, and the file holds only the salt, the IV, the iteration count and the ciphertext. The Android app reads it, keeps the passphrase in the device keystore and decrypts on the device. A wrong passphrase fails closed. Nothing under `feed/` renders in a browser, and the demo at `/` needs no passphrase.
+`pages-base/feed/index.txt` is one line of ciphertext, not a page: `IFW1.<payload>`, the same wire format the rest of the family uses (ephemeral ECDH over P-256, HKDF-SHA256, AES-256-GCM). Before the first publish it holds `IFW0.awaiting-pairing`. The plaintext document and the private key never come near this repository, and nothing under `feed/` renders in a browser.
 
 ## Run locally
 
-Serve this folder with any static HTTP server, for example `python3 -m http.server 8000`. Open the local address it prints. No build step, account, analytics or remote runtime dependency is needed. Do not open `index.html` directly as a file, since browsers restrict JavaScript modules on file URLs.
+The site lives in `pages-base/`. Serve that folder with any static HTTP server, for example `python3 -m http.server 8000`. Open the local address it prints. No build step, account, analytics or remote runtime dependency is needed. Do not open `index.html` directly as a file, since browsers restrict JavaScript modules on file URLs.
 
 ## Edit
 
 The fictional profile is in `data.js`. Layout and interaction are in `app.js`, styling in `style.css`. Positions are deterministic rather than a moving force simulation, so zooming and panning do not rearrange the map.
+
+## Publishing the payload
+
+```sh
+python3 tools/publish_payload.py PUBKEY_B64URL < payload.json
+python3 tools/publish_payload.py --check
+git add pages-base/feed/index.txt && git commit -m 'feed: publish' && git push
+```
+
+The encryptor is `tools/encrypt_feed.py`, shared with the rest of the family, so the wire format stays `IFW1`. `--check` runs in the publish workflow, so a plaintext document committed by mistake stops the deploy.
 
 ## Test
 
 ```sh
 npm ci
 npx playwright install chromium
-npm test
+npm test                      # the site
+./gradlew testDebugUnitTest   # the app: crypto, payload, layout
 ```
 
-`npm test` runs two checks: a Node check of the sealed payload (envelope shape, 310,000 PBKDF2 rounds, AES-256-GCM, no readable text), then the Chromium smoke test.
+`npm test` runs a Node check of the sealed payload (one payload line, no readable text, no page under `feed/`), then the Chromium smoke test.
+
+The app tests check that the app opens a payload produced by the Python encryptor, that a wrong key does not open it, that the document parses, and that the map lays out every card without two cards touching.
 
 The Chromium smoke test checks 320, 390 and 1280px layouts, 59 cards / 58 connections, card collisions, text overflow, page overflow, zoom, pointer drag, keyboard pan, fit, branch focus, multi-touch pinch, and the text outline. It saves screenshots for visual review. These tests do not establish compatibility with every mobile browser or a physical device.
 
-The Pages workflow runs these tests, uploads seven-day screenshots, and publishes only the four static site files. Set GitHub Pages to GitHub Actions.
+The publish workflow runs the site checks, verifies the feed is ciphertext, and deploys `pages-base/` to GitHub Pages. The build workflow compiles the app and runs its tests on every push; the signed APK comes from the release workflow, run by hand.
 
 ## Roadmap
 
