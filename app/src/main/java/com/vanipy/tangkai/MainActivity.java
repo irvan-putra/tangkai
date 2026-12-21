@@ -35,13 +35,16 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
+    /** Fixed slots for the quiet lines, decided here so nothing is measured while the app runs. */
+    private static final int COUNT_SLOT_DP = 84;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
     private FrameLayout root;
     private Payload payload;
     private MapView mapView;
-    private TextView meta;
+    private TextView metaCount;
+    private TextView metaTime;
     private LinearLayout tabs;
     private FrameLayout content;
     private int tab;
@@ -183,6 +186,9 @@ public final class MainActivity extends Activity {
         LinearLayout bar = row();
         bar.setPadding(dp(16), dp(12), dp(8), dp(4));
         bar.addView(title("tangkai", 20f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // The count stays on the title row; only the time moves to the row below it.
+        metaCount = quietLine(Gravity.START, dp(8), dp(6));
+        bar.addView(metaCount, new LinearLayout.LayoutParams(dp(COUNT_SLOT_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
         bar.addView(button("Refresh", this::refresh));
         bar.addView(button("Pairing", this::showPairing));
         column.addView(bar);
@@ -194,19 +200,10 @@ public final class MainActivity extends Activity {
         tabs.addView(tabButton("Text", 1));
         tabs.addView(tabButton("Notes", 2));
         tabRow.addView(tabs);
-        // The count and the time sit in the space to the right of the tabs, under Refresh and
-        // Pairing, so the title row keeps only the name and the two buttons.
-        meta = new TextView(this);
-        meta.setTextSize(10f);
-        meta.setTextColor(MUTED);
-        meta.setSingleLine(true);
-        meta.setEllipsize(TextUtils.TruncateAt.END);
-        meta.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        meta.setPadding(dp(8), 0, dp(10), 0);
-        meta.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (right - left != oldRight - oldLeft) fitMeta();
-        });
-        tabRow.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // The time takes the space to the right of the tabs, level with Map, Text and Notes, under
+        // Refresh and Pairing. It is the part that gives way if that space is ever too short.
+        metaTime = quietLine(Gravity.END, dp(8), dp(10));
+        tabRow.addView(metaTime, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         column.addView(tabRow);
 
         content = new FrameLayout(this);
@@ -217,35 +214,37 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    /** The quiet line under Refresh and Pairing: how many cards, and when the copy was last refreshed. */
-    private String metaText() {
-        String status = prefs.status() == null ? "" : prefs.status().trim();
-        if (payload == null) return status;
-        String count = payload.cardCount() + " cards";
-        if (status.isEmpty() || status.startsWith("Updated")) status = updated();
-        return status.isEmpty() ? count : count + " · " + status;
+    /** The small muted line: the count on the title row, the time on the tab row. */
+    private TextView quietLine(int gravity, int left, int right) {
+        TextView view = new TextView(this);
+        view.setTextSize(10f);
+        view.setTextColor(MUTED);
+        view.setSingleLine(true);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setGravity(gravity | Gravity.CENTER_VERTICAL);
+        view.setPadding(left, 0, right, 0);
+        return view;
     }
 
-    private String updated() {
+    private void updateQuietLines() {
+        if (metaCount != null) {
+            String count = payload == null ? "" : payload.cardCount() + " cards";
+            if (!count.contentEquals(metaCount.getText())) metaCount.setText(count);
+            metaCount.setVisibility(count.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        if (metaTime != null) {
+            String line = timeOrStatus();
+            if (!line.contentEquals(metaTime.getText())) metaTime.setText(line);
+        }
+    }
+
+    /** The time of the last refresh, or what the last fetch said when it has something to report. */
+    private String timeOrStatus() {
+        String status = prefs.status() == null ? "" : prefs.status().trim();
+        if (!status.isEmpty() && !status.startsWith("Updated")) return status;
         long at = prefs.fetchedAt();
         if (at <= 0) return "";
         return android.text.format.DateFormat.getTimeFormat(this).format(new Date(at));
-    }
-
-    /**
-     * Choose the line against the room the tab row leaves it. The time goes only when that room is
-     * genuinely too short, and the count stays.
-     */
-    private void fitMeta() {
-        if (meta == null) return;
-        String full = metaText();
-        String count = payload == null ? full : payload.cardCount() + " cards";
-        int room = meta.getWidth() - meta.getPaddingLeft() - meta.getPaddingRight();
-        // Before the row is measured there is no room to compare against, so the full line goes in
-        // and the first real measurement settles it. The width comes from the row, never from this
-        // text, so the answer cannot change back and forth.
-        String text = room <= 0 || meta.getPaint().measureText(full) <= room || full.equals(count) ? full : count;
-        if (!text.contentEquals(meta.getText())) meta.setText(text);
     }
 
     private View tabButton(String label, int index) {
@@ -257,7 +256,7 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         prefs.setStatus("Fetching…");
-        fitMeta();
+        updateQuietLines();
         String url = prefs.feedUrl();
         String key = prefs.privateKey();
         new Thread(() -> {
@@ -294,7 +293,7 @@ public final class MainActivity extends Activity {
         content.removeAllViews();
         if (payload == null) {
             content.addView(scrollOf(body(prefs.status().isEmpty() ? "Nothing on the phone yet." : prefs.status(), 15f, MUTED)));
-            fitMeta();
+            updateQuietLines();
             return;
         }
         if (tab == 0) {
@@ -314,7 +313,7 @@ public final class MainActivity extends Activity {
         } else {
             content.addView(scrollOf(notes()));
         }
-        fitMeta();
+        updateQuietLines();
     }
 
     private View outline() {

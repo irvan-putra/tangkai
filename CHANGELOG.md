@@ -2,9 +2,10 @@
 
 ## 0.1.5
 
-- The card count and the update time move out of the title row into the space to the right
-  of the tabs, under Refresh and Pairing. Both stay at any text size, and the line only
-  drops the time when the space is genuinely too short.
+- The card count stays on the title row beside tangkai; the update time moves to the right
+  end of the tab row, under Refresh and Pairing.
+- Both lines sit in fixed slots decided in the code, so nothing is measured at runtime and
+  nothing flips between forms. An overflow at a large text size truncates in place.
 
 ## 0.1.4
 
