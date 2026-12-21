@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- The update stamp shows the date and the zone as well as the time: 21 Dec 2026 22:57 WIB.
+
 ## 0.1.5
 
 - The card count stays on the title row beside tangkai; the update time moves to the right

@@ -24,9 +24,12 @@ import android.widget.Toast;
 
 import java.security.KeyPair;
 import java.text.DateFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 /** Pair once, then read the map and the notes. The last copy stays on the phone. */
 public final class MainActivity extends Activity {
@@ -243,8 +246,20 @@ public final class MainActivity extends Activity {
         String status = prefs.status() == null ? "" : prefs.status().trim();
         if (!status.isEmpty() && !status.startsWith("Updated")) return status;
         long at = prefs.fetchedAt();
-        if (at <= 0) return "";
-        return android.text.format.DateFormat.getTimeFormat(this).format(new Date(at));
+        return at <= 0 ? "" : stamp(at);
+    }
+
+    /** The stamp he writes himself: 21 Dec 2026 22:57 WIB. */
+    private String stamp(long at) {
+        Date when = new Date(at);
+        String text = new SimpleDateFormat("d MMM yyyy HH:mm zzz", Locale.ENGLISH).format(when);
+        if (text.contains("GMT") || text.contains("UTC")) {
+            TimeZone zone = TimeZone.getDefault();
+            if (zone.getRawOffset() == 7 * 60 * 60 * 1000) {
+                text = new SimpleDateFormat("d MMM yyyy HH:mm", Locale.ENGLISH).format(when) + " WIB";
+            }
+        }
+        return text;
     }
 
     private View tabButton(String label, int index) {
