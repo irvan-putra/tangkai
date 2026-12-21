@@ -42,6 +42,12 @@ The Chromium smoke test checks 320, 390 and 1280px layouts, 59 cards / 58 connec
 
 The Pages workflow runs these tests, uploads seven-day screenshots, and publishes only the four static site files. Set GitHub Pages to GitHub Actions.
 
+## Roadmap
+
+Ideas, not built yet.
+
+- **Focus a card, not only the map (idea).** [Endless Paper](https://vanipy.com/kaji/endless-paper/) keeps everything on one infinite canvas and lets a detail come forward while the whole stays a gesture away. This map already is a canvas with a reading size; the open question is whether focusing a single card is the next step, and whether free placement is worth taking at all, since this layout is deterministic on purpose. Nothing built. Tracked as [issue #1](https://github.com/irvan-putra/tangkai/issues/1).
+
 ## License
 
 AGPL-3.0-or-later. See `LICENSE`.
