@@ -60,10 +60,11 @@ payload is published to the new key. The last decrypted document stays on the ph
 with no network.
 
 Install the signed APK from [Releases](https://github.com/irvan-putra/tangkai/releases) on
-Android 8.0 or later. Updates are manual: install the new APK over the old one. It is the same
-package and signer, so Android should keep the pairing key and the stored copy, but this
-repository has no upgrade proof for that yet: nobody has installed one release over another on
-a phone and checked. There is no in-app updater.
+Android 8.0 or later. Updates are manual: install the new APK over the old one, same package and
+signer. That keeps the pairing key and the stored copy, and it was proven on 21 December 2026:
+he installed one release over the previous one on his phone and the app opened with his map and
+notes already there. That is one upgrade on one device, and this repository still has no
+automated upgrade proof of the kind tindak runs. There is no in-app updater.
 
 ## The sealed feed
 

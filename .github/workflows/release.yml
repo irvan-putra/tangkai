@@ -40,6 +40,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Prepare the version-badge generator
         run: |
           echo 'd1c3ff99f1e1ce1827a33efd4dad81f40babda06bff9e43bd7591c86662a287b  tools/assets/fonts/DejaVuSans-Bold.ttf' | sha256sum --check
@@ -71,7 +74,10 @@ jobs:
           git config user.name "irvan-putra"
           git config user.email "irvan.putra@gmail.com"
           python3 tools/version_icons.py "$IN_NAME"
-          git add -A app/build.gradle app/src/main/res
+          # package.json is the site's own version, not the app's; stamping it here
+          # keeps the two equal instead of letting it drift a release behind.
+          npm version "$IN_NAME" --no-git-tag-version --allow-same-version >/dev/null
+          git add -A app/build.gradle app/src/main/res package.json package-lock.json
           git commit -m "release: stamp v$IN_NAME ($IN_CODE)"
           git push origin HEAD:main
           echo "stamp_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
