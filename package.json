@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A fictional profile told as an interactive branching mind map",
   "scripts": {
-    "test": "node tests/simpul.cjs && node tests/smoke.cjs"
+    "test": "node tests/benak.cjs && node tests/smoke.cjs"
   },
   "license": "AGPL-3.0-or-later",
   "devDependencies": {
