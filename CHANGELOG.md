@@ -4,6 +4,8 @@
 
 - Fixed the crash on the way back from pairing: the kept map view was added to the new
   screen without being detached from the old one first.
+- The header line has a fixed width of its own now, so the count and the time show at a
+  normal text size and the label no longer flickers between the two forms.
 - The pairing screen rebuilds after Check now, so its status line shows the result.
 
 ## 0.1.3

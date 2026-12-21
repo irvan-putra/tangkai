@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -36,16 +35,14 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
+    /** Room kept for the card count and the time beside the title, in dp. */
+    private static final int META_WIDTH_DP = 112;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
     private FrameLayout root;
     private Payload payload;
     private MapView mapView;
-    private LinearLayout bar;
-    private TextView headerTitle;
-    private TextView refreshButton;
-    private TextView pairingButton;
     private TextView meta;
     private LinearLayout tabs;
     private FrameLayout content;
@@ -185,10 +182,9 @@ public final class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        bar = row();
+        LinearLayout bar = row();
         bar.setPadding(dp(16), dp(12), dp(8), dp(4));
-        headerTitle = title("tangkai", 20f);
-        bar.addView(headerTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(title("tangkai", 20f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         meta = new TextView(this);
         meta.setTextSize(10f);
         meta.setTextColor(MUTED);
@@ -196,14 +192,11 @@ public final class MainActivity extends Activity {
         meta.setEllipsize(TextUtils.TruncateAt.END);
         meta.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         meta.setPadding(dp(8), 0, dp(6), 0);
-        bar.addView(meta, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        refreshButton = button("Refresh", this::refresh);
-        bar.addView(refreshButton);
-        pairingButton = button("Pairing", this::showPairing);
-        bar.addView(pairingButton);
-        bar.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (right - left != oldRight - oldLeft) fitMeta();
-        });
+        // A fixed width, set here rather than measured from the line's own text, so the label can
+        // never change the space it is measured in.
+        bar.addView(meta, new LinearLayout.LayoutParams(dp(META_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(button("Refresh", this::refresh));
+        bar.addView(button("Pairing", this::showPairing));
         column.addView(bar);
 
         tabs = row();
@@ -233,31 +226,19 @@ public final class MainActivity extends Activity {
     private String updated() {
         long at = prefs.fetchedAt();
         if (at <= 0) return "";
-        return "updated " + android.text.format.DateFormat.getTimeFormat(this).format(new Date(at));
+        return android.text.format.DateFormat.getTimeFormat(this).format(new Date(at));
     }
 
     /**
-     * Fit that line into the space the header has left. The time goes before the count, because the
-     * header stays one row at any text size.
+     * Choose the line against the fixed room the header keeps for it. The time goes first when that
+     * room is short and the count stays, so the header is always one row.
      */
     private void fitMeta() {
-        if (meta == null || bar == null || bar.getWidth() <= 0) return;
-        int titleWidth = (int) Math.ceil(headerTitle.getPaint().measureText(headerTitle.getText().toString()))
-                + headerTitle.getPaddingLeft() + headerTitle.getPaddingRight();
-        int room = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight()
-                - titleWidth - refreshButton.getWidth() - pairingButton.getWidth()
-                - meta.getPaddingLeft() - meta.getPaddingRight() - dp(8);
-        room = Math.max(0, room);
-        if (meta.getMaxWidth() != room) meta.setMaxWidth(room);
-        if (room < dp(40)) {
-            meta.setVisibility(View.GONE);
-            return;
-        }
-        meta.setVisibility(View.VISIBLE);
+        if (meta == null) return;
         String full = metaText();
         String count = payload == null ? full : payload.cardCount() + " cards";
-        Paint paint = meta.getPaint();
-        String text = paint.measureText(full) <= room || full.equals(count) ? full : count;
+        int room = dp(META_WIDTH_DP) - meta.getPaddingLeft() - meta.getPaddingRight();
+        String text = meta.getPaint().measureText(full) <= room || full.equals(count) ? full : count;
         if (!text.contentEquals(meta.getText())) meta.setText(text);
     }
 
@@ -270,7 +251,7 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         prefs.setStatus("Fetching…");
-        if (meta != null) meta.setText(metaText());
+        fitMeta();
         String url = prefs.feedUrl();
         String key = prefs.privateKey();
         new Thread(() -> {
@@ -305,10 +286,9 @@ public final class MainActivity extends Activity {
             tabs.getChildAt(i).setAlpha(i == tab ? 1f : 0.45f);
         }
         content.removeAllViews();
-        if (meta != null) meta.setText(metaText());
         if (payload == null) {
             content.addView(scrollOf(body(prefs.status().isEmpty() ? "Nothing on the phone yet." : prefs.status(), 15f, MUTED)));
-            if (meta != null) meta.post(this::fitMeta);
+            fitMeta();
             return;
         }
         if (tab == 0) {
@@ -328,7 +308,7 @@ public final class MainActivity extends Activity {
         } else {
             content.addView(scrollOf(notes()));
         }
-        if (meta != null) meta.post(this::fitMeta);
+        fitMeta();
     }
 
     private View outline() {
