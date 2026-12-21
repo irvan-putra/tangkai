@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- The card count and the update time move out of the title row into the space to the right
+  of the tabs, under Refresh and Pairing. Both stay at any text size, and the line only
+  drops the time when the space is genuinely too short.
+
 ## 0.1.4
 
 - Fixed the crash on the way back from pairing: the kept map view was added to the new

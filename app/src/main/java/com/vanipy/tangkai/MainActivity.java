@@ -35,8 +35,6 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
-    /** Room kept for the card count and the time beside the title, in dp. */
-    private static final int META_WIDTH_DP = 112;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
@@ -185,26 +183,31 @@ public final class MainActivity extends Activity {
         LinearLayout bar = row();
         bar.setPadding(dp(16), dp(12), dp(8), dp(4));
         bar.addView(title("tangkai", 20f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(button("Refresh", this::refresh));
+        bar.addView(button("Pairing", this::showPairing));
+        column.addView(bar);
+
+        LinearLayout tabRow = row();
+        tabRow.setPadding(dp(12), 0, dp(12), dp(4));
+        tabs = row();
+        tabs.addView(tabButton("Map", 0));
+        tabs.addView(tabButton("Text", 1));
+        tabs.addView(tabButton("Notes", 2));
+        tabRow.addView(tabs);
+        // The count and the time sit in the space to the right of the tabs, under Refresh and
+        // Pairing, so the title row keeps only the name and the two buttons.
         meta = new TextView(this);
         meta.setTextSize(10f);
         meta.setTextColor(MUTED);
         meta.setSingleLine(true);
         meta.setEllipsize(TextUtils.TruncateAt.END);
-        meta.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        meta.setPadding(dp(8), 0, dp(6), 0);
-        // A fixed width, set here rather than measured from the line's own text, so the label can
-        // never change the space it is measured in.
-        bar.addView(meta, new LinearLayout.LayoutParams(dp(META_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar.addView(button("Refresh", this::refresh));
-        bar.addView(button("Pairing", this::showPairing));
-        column.addView(bar);
-
-        tabs = row();
-        tabs.setPadding(dp(12), 0, dp(12), dp(4));
-        tabs.addView(tabButton("Map", 0));
-        tabs.addView(tabButton("Text", 1));
-        tabs.addView(tabButton("Notes", 2));
-        column.addView(tabs);
+        meta.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        meta.setPadding(dp(8), 0, dp(10), 0);
+        meta.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) fitMeta();
+        });
+        tabRow.addView(meta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        column.addView(tabRow);
 
         content = new FrameLayout(this);
         column.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -214,7 +217,7 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    /** The quiet line beside the title: how many cards, and when the copy was last refreshed. */
+    /** The quiet line under Refresh and Pairing: how many cards, and when the copy was last refreshed. */
     private String metaText() {
         String status = prefs.status() == null ? "" : prefs.status().trim();
         if (payload == null) return status;
@@ -230,15 +233,18 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * Choose the line against the fixed room the header keeps for it. The time goes first when that
-     * room is short and the count stays, so the header is always one row.
+     * Choose the line against the room the tab row leaves it. The time goes only when that room is
+     * genuinely too short, and the count stays.
      */
     private void fitMeta() {
         if (meta == null) return;
         String full = metaText();
         String count = payload == null ? full : payload.cardCount() + " cards";
-        int room = dp(META_WIDTH_DP) - meta.getPaddingLeft() - meta.getPaddingRight();
-        String text = meta.getPaint().measureText(full) <= room || full.equals(count) ? full : count;
+        int room = meta.getWidth() - meta.getPaddingLeft() - meta.getPaddingRight();
+        // Before the row is measured there is no room to compare against, so the full line goes in
+        // and the first real measurement settles it. The width comes from the row, never from this
+        // text, so the answer cannot change back and forth.
+        String text = room <= 0 || meta.getPaint().measureText(full) <= room || full.equals(count) ? full : count;
         if (!text.contentEquals(meta.getText())) meta.setText(text);
     }
 
