@@ -50,6 +50,7 @@ public final class MainActivity extends Activity {
     private LinearLayout tabs;
     private FrameLayout content;
     private int tab;
+    private boolean pairingShown;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -76,6 +77,7 @@ public final class MainActivity extends Activity {
     // ---------- pairing ----------
 
     private void showPairing() {
+        pairingShown = true;
         if (!prefs.isPaired()) {
             try {
                 prefs.pair(Crypto.generate());
@@ -87,6 +89,13 @@ public final class MainActivity extends Activity {
         LinearLayout column = column();
         scroll.addView(column);
 
+        if (prefs.isPaired()) {
+            LinearLayout bar = row();
+            TextView back = button("Back", this::leavePairing);
+            back.setPadding(0, dp(10), dp(14), dp(10));
+            bar.addView(back);
+            column.addView(bar);
+        }
         column.addView(title("tangkai", 30f));
         column.addView(body("This app reads one sealed file: your map and the notes about you. Pair it once by sending the public key below to your assistant, then it opens without a passphrase.", 15f, MUTED));
 
@@ -114,6 +123,21 @@ public final class MainActivity extends Activity {
 
         root.removeAllViews();
         root.addView(scroll);
+    }
+
+    /** Back to the tab that was showing, from the pairing screen. */
+    private void leavePairing() {
+        if (!prefs.isPaired()) return;
+        showContent();
+        refresh();
+    }
+
+    @Override public void onBackPressed() {
+        if (pairingShown && prefs.isPaired()) {
+            leavePairing();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void confirmRepair() {
@@ -157,6 +181,7 @@ public final class MainActivity extends Activity {
     // ---------- content ----------
 
     private void showContent() {
+        pairingShown = false;
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 

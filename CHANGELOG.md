@@ -7,6 +7,8 @@
   beside the title. At a large text size the time drops before the count so the header
   stays one row.
 - The zoom and pan hint is removed.
+- The pairing screen gets a Back control, and the system back gesture returns to the
+  tab you came from instead of leaving the app.
 
 ## 0.1.2
 
