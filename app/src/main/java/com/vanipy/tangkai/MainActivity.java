@@ -288,9 +288,12 @@ public final class MainActivity extends Activity {
                 } else {
                     prefs.setStatus(result.status);
                 }
-                if (prefs.isPaired()) {
-                    if (content == null) showContent();
-                    else render();
+                if (pairingShown) {
+                    showPairing();
+                } else if (content == null) {
+                    showContent();
+                } else {
+                    render();
                 }
             });
         }).start();
@@ -312,6 +315,12 @@ public final class MainActivity extends Activity {
             if (mapView == null) {
                 mapView = new MapView(this);
                 mapView.setPayload(payload);
+            }
+            // The map is kept between renders, so it may still be attached to the screen that was
+            // just replaced. Adding it to a second parent throws, which is what crashed on the way
+            // back from pairing, so it is detached here, next to the add.
+            if (mapView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) mapView.getParent()).removeView(mapView);
             }
             content.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else if (tab == 1) {

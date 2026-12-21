@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Fixed the crash on the way back from pairing: the kept map view was added to the new
+  screen without being detached from the old one first.
+- The pairing screen rebuilds after Check now, so its status line shows the result.
+
 ## 0.1.3
 
 - The footer bar is removed. Every tab runs to the bottom edge.
