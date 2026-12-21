@@ -37,7 +37,7 @@ public final class CryptoTest {
         String json = Crypto.decrypt(lines[1], Crypto.decodePrivate(lines[0]));
         Payload parsed = Payload.parse(json);
         assertEquals("A map", parsed.title);
-        assertEquals(9, parsed.cardCount());
+        assertEquals(10, parsed.cardCount());
         assertEquals("Nothing here is published.", parsed.notesClosing);
     }
 

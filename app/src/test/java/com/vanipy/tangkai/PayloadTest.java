@@ -20,7 +20,7 @@ public final class PayloadTest {
         assertEquals("A map", payload.title);
         assertEquals("21 Dec 2026", payload.fact);
         assertEquals("Five areas, thirty threads.", payload.caption);
-        assertEquals(9, payload.cardCount());
+        assertEquals(10, payload.cardCount());
         assertEquals(2, payload.map.children.size());
         assertEquals("Root", payload.map.name);
 
