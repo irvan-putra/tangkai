@@ -207,23 +207,21 @@ public final class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout bar = row();
         // 12dp on the left, so the title lines up with the tabs underneath it.
+        HeaderBar bar = new HeaderBar(this);
         bar.setPadding(dp(12), dp(12), dp(8), dp(4));
-        // The title and the version share the left slot: the version sits beside the title in the
-        // same quiet line as the count, so it reads without competing with the title and keeps one
-        // fixed size at any text size.
-        LinearLayout titleSlot = row();
-        titleSlot.addView(title("tangkai", 20f));
-        TextView version = quietLine(Gravity.START, dp(6), 0);
+        TextView titleView = title("tangkai", 20f);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        bar.addView(titleView);
+        TextView version = quietLine(Gravity.START, 0, 0);
         // Sized in dp, not sp: it stays this small at any text size, so it never crowds the title.
         version.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
         version.setText("v" + BuildConfig.VERSION_NAME);
-        titleSlot.addView(version);
-        bar.addView(titleSlot, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(version);
         // The count stays on the title row; only the time moves to the row below it.
         metaCount = quietLine(Gravity.START, dp(8), dp(6));
-        bar.addView(metaCount, new LinearLayout.LayoutParams(dp(COUNT_SLOT_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(metaCount);
         bar.addView(headerButton("Refresh", this::refresh));
         bar.addView(headerButton("Pairing", this::showPairing));
         column.addView(bar);
@@ -247,6 +245,122 @@ public final class MainActivity extends Activity {
         root.removeAllViews();
         root.addView(column);
         render();
+    }
+
+    /**
+     * The title row. While the text size leaves room, everything sits on one line: the title, the
+     * version beside it, then the count and the two controls at the right end. When it does not fit,
+     * the row breaks after the version and the count and the controls take the next line, so nothing
+     * is squeezed out. The title is what gives way, by ellipsis, and only as far as it must.
+     */
+    private final class HeaderBar extends ViewGroup {
+        private static final int GAP_DP = 6;
+        private boolean wrapped;
+        private boolean tailSplit;
+
+        HeaderBar(Context context) {
+            super(context);
+        }
+
+        @Override protected LayoutParams generateDefaultLayoutParams() {
+            return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int inner = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+            View title = getChildAt(0), version = getChildAt(1), count = getChildAt(2),
+                    refresh = getChildAt(3), pairing = getChildAt(4);
+            natural(count);
+            natural(version);
+            natural(refresh);
+            natural(pairing);
+            int countNatural = count.getMeasuredWidth();
+            int gap = dp(GAP_DP);
+            int beside = version.getMeasuredWidth() + gap;
+            int tailSingle = dp(COUNT_SLOT_DP) + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
+            natural(title);
+            wrapped = title.getMeasuredWidth() + beside + tailSingle > inner;
+            if (wrapped) {
+                int room = Math.max(inner - beside, 0);
+                title.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            } else {
+                // One line keeps the count in its fixed slot, so the number never shifts the row.
+                natural(count, dp(COUNT_SLOT_DP));
+            }
+            int tail = wrapped
+                    ? countNatural + gap + refresh.getMeasuredWidth() + pairing.getMeasuredWidth()
+                    : tailSingle;
+            tailSplit = wrapped && tail > inner;
+            int titleHeight = Math.max(title.getMeasuredHeight(), version.getMeasuredHeight());
+            int tailHeight = Math.max(count.getMeasuredHeight(),
+                    Math.max(refresh.getMeasuredHeight(), pairing.getMeasuredHeight()));
+            int buttonsHeight = Math.max(refresh.getMeasuredHeight(), pairing.getMeasuredHeight());
+            int height;
+            if (!wrapped) height = Math.max(titleHeight, tailHeight);
+            else if (!tailSplit) height = titleHeight + tailHeight;
+            else height = titleHeight + count.getMeasuredHeight() + buttonsHeight;
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec),
+                    height + getPaddingTop() + getPaddingBottom());
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            View title = getChildAt(0), version = getChildAt(1), count = getChildAt(2),
+                    refresh = getChildAt(3), pairing = getChildAt(4);
+            int start = getPaddingLeft();
+            int end = getWidth() - getPaddingRight();
+            int y = getPaddingTop();
+            int gap = dp(GAP_DP);
+            int titleHeight = Math.max(title.getMeasuredHeight(), version.getMeasuredHeight());
+            int tailHeight = Math.max(count.getMeasuredHeight(),
+                    Math.max(refresh.getMeasuredHeight(), pairing.getMeasuredHeight()));
+            int buttonsHeight = Math.max(refresh.getMeasuredHeight(), pairing.getMeasuredHeight());
+            int titleTop = wrapped ? y : y + (Math.max(titleHeight, tailHeight) - titleHeight) / 2;
+            int x = place(title, start, titleTop, titleHeight);
+            place(version, x + gap, titleTop, titleHeight);
+            if (!wrapped) {
+                int tailWidth = count.getMeasuredWidth() + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
+                int tailTop = y + (Math.max(titleHeight, tailHeight) - tailHeight) / 2;
+                int tx = place(count, end - tailWidth, tailTop, tailHeight);
+                tx = place(refresh, tx, tailTop, tailHeight);
+                place(pairing, tx, tailTop, tailHeight);
+            } else {
+                int tailTop = y + titleHeight;
+                int tailWidth = count.getMeasuredWidth() + gap
+                        + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
+                if (tailWidth <= end - start) {
+                    int tx = place(count, end - tailWidth, tailTop, tailHeight);
+                    tx = place(refresh, tx + gap, tailTop, tailHeight);
+                    place(pairing, tx, tailTop, tailHeight);
+                } else {
+                    place(count, end - count.getMeasuredWidth(), tailTop, count.getMeasuredHeight());
+                    int buttonsTop = tailTop + count.getMeasuredHeight();
+                    int buttonsWidth = refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
+                    int tx = place(refresh, end - buttonsWidth, buttonsTop, buttonsHeight);
+                    place(pairing, tx, buttonsTop, buttonsHeight);
+                }
+            }
+        }
+
+        /** Measures a child at its natural size, or at a fixed width when one is given. */
+        private void natural(View view, int width) {
+            int spec = width > 0
+                    ? MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+                    : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            view.measure(spec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        }
+
+        private void natural(View view) {
+            natural(view, 0);
+        }
+
+        /** Puts one child on a line, centred in it, and returns where the next one starts. */
+        private int place(View view, int x, int top, int lineHeight) {
+            int height = view.getMeasuredHeight();
+            int y = top + (lineHeight - height) / 2;
+            view.layout(x, y, x + view.getMeasuredWidth(), y + height);
+            return x + view.getMeasuredWidth();
+        }
     }
 
     /** A header button: the same label, with the side padding pulled in so the title row holds. */

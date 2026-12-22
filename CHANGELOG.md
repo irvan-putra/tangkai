@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- The title row breaks onto a second line when the text size leaves no room for everything: the
+  title and the version stay on the first line, and the card count, Refresh and Pairing move to the
+  next one, right-aligned. Nothing is squeezed out of the header at any text size.
+
 ## 0.1.8
 
 - The version shows beside the title: v0.1.8, small and muted, on the same line as the card
