@@ -208,13 +208,24 @@ public final class MainActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout bar = row();
-        bar.setPadding(dp(16), dp(12), dp(8), dp(4));
-        bar.addView(title("tangkai", 20f), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // 12dp on the left, so the title lines up with the tabs underneath it.
+        bar.setPadding(dp(12), dp(12), dp(8), dp(4));
+        // The title and the version share the left slot: the version sits beside the title in the
+        // same quiet line as the count, so it reads without competing with the title and keeps one
+        // fixed size at any text size.
+        LinearLayout titleSlot = row();
+        titleSlot.addView(title("tangkai", 20f));
+        TextView version = quietLine(Gravity.START, dp(6), 0);
+        // Sized in dp, not sp: it stays this small at any text size, so it never crowds the title.
+        version.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
+        version.setText("v" + BuildConfig.VERSION_NAME);
+        titleSlot.addView(version);
+        bar.addView(titleSlot, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // The count stays on the title row; only the time moves to the row below it.
         metaCount = quietLine(Gravity.START, dp(8), dp(6));
         bar.addView(metaCount, new LinearLayout.LayoutParams(dp(COUNT_SLOT_DP), ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar.addView(button("Refresh", this::refresh));
-        bar.addView(button("Pairing", this::showPairing));
+        bar.addView(headerButton("Refresh", this::refresh));
+        bar.addView(headerButton("Pairing", this::showPairing));
         column.addView(bar);
 
         LinearLayout tabRow = row();
@@ -236,6 +247,13 @@ public final class MainActivity extends Activity {
         root.removeAllViews();
         root.addView(column);
         render();
+    }
+
+    /** A header button: the same label, with the side padding pulled in so the title row holds. */
+    private TextView headerButton(String label, Runnable action) {
+        TextView view = button(label, action);
+        view.setPadding(dp(10), dp(10), dp(10), dp(10));
+        return view;
     }
 
     /** The small muted line: the count on the title row, the time on the tab row. */

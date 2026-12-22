@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+
+- The version shows beside the title: v0.1.8, small and muted, on the same line as the card
+  count. It is read from the build, so each release shows its own number.
+
 ## 0.1.7
 
 - The feed address can be changed on the phone, without a new build: **Pairing → Change
