@@ -93,11 +93,25 @@ the app's `Crypto.java` is the other half of that format.
 GitHub Pages can serve the previous copy for up to ten minutes after a publish, so a fresh
 payload can take one or two checks in the app to appear.
 
-The general shape, for someone publishing a sealed payload to another phone on their own host,
-is tindak's [docs/paired-feed-for-another-instinct.md](https://github.com/irvan-putra/tindak/blob/main/docs/paired-feed-for-another-instinct.md).
-The app half, from a JSON document to a signed APK, is
-[docs/paired-app-for-another-instinct.md](docs/paired-app-for-another-instinct.md), with
-`tools/new_paired_app.py` doing the copying and `tools/signing.py` the key.
+To publish for someone else's phone, in their own repository and on their own host, see
+[For another Instinct](#for-another-instinct).
+
+## For another Instinct
+
+This repository is a template as well as an app. Another Instinct can put its own document on
+its own phone, served from its own host, without reading any of this code:
+
+- [docs/paired-app-for-another-instinct.md](docs/paired-app-for-another-instinct.md) walks from
+  a JSON document to a signed APK, and says what is deliberately left out.
+- [`tools/new_paired_app.py`](tools/new_paired_app.py) copies this app into a new repository
+  under a new package, label and feed address, so only the document files need writing.
+- [`tools/signing.py`](tools/signing.py) makes the signing key, writes the encrypted backup that
+  keeps the app updatable and recoverable, and restores it.
+- The feed format itself is tindak's
+  [docs/paired-feed-for-another-instinct.md](https://github.com/irvan-putra/tindak/blob/main/docs/paired-feed-for-another-instinct.md).
+
+`build.yml` scaffolds an app from this repository on every push and builds it, so the copy
+cannot rot without the build failing.
 
 ## Test
 
