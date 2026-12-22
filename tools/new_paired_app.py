@@ -28,6 +28,7 @@ Nothing here needs this repository's host, owner or Pages site.
 import argparse
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -149,6 +150,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Prepare the version badge
+        run: python3 -m pip install Pillow==12.3.0
       - name: Validate and stamp the version
         env:
           IN_NAME: ${{ inputs.version_name }}
@@ -163,6 +166,7 @@ jobs:
           [ "$IN_NAME" != "$cur_name" ] || { echo "versionName unchanged ($cur_name)"; exit 1; }
           sed -i "s/versionName '.*'/versionName '$IN_NAME'/" app/build.gradle
           sed -i "s/versionCode .*/versionCode $IN_CODE/" app/build.gradle
+          python3 tools/version_icons.py "$IN_NAME"
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
           git commit -am "release: stamp v$IN_NAME ($IN_CODE)" || true
@@ -223,6 +227,10 @@ publishes it. Before the first publish the file holds `IFW0.awaiting-pairing`.
 ## Build and release
 
     ./gradlew test assembleDebug
+
+The launcher icon carries the version in its badge. The release workflow redraws it for the
+version you release; to do it by hand, `python3 tools/version_icons.py <version>` with
+Pillow installed.
 
 A signed release comes from the release workflow. Create the key once with
 `tools/signing.py` in the repository you copied this from, set the four secrets it prints,
@@ -317,6 +325,13 @@ def main():
             rewrite(path, args.package, args.label, args.feed, name)
 
     mark_document_files(out, args.package)
+
+    # the icon carries the version in its badge, so a copied app must not wear this one's
+    icons = subprocess.run([sys.executable, "tools/version_icons.py", "0.0.1"], cwd=out,
+                           capture_output=True, text=True)
+    if icons.returncode != 0:
+        print("note: could not redraw the launcher icon; the release workflow does it with the")
+        print("      version you release")
 
     # a new app starts at its own version, not the one this repository is on
     gradle = out / "app/build.gradle"

@@ -66,6 +66,12 @@ class ScaffoldTest(unittest.TestCase):
                                cwd=self.out, capture_output=True, text=True)
         self.assertEqual(0, check.returncode, check.stderr)
 
+    def test_the_release_redraws_the_version_badge(self):
+        self.scaffold()
+        release = (self.out / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("tools/version_icons.py", release)
+        self.assertIn('"$IN_NAME"', release)
+
     def test_the_document_files_are_marked(self):
         self.scaffold()
         for name in ("Payload.java", "MapView.java", "Outline.java"):
