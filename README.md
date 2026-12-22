@@ -161,6 +161,11 @@ Ideas, not built yet.
   focusing a single card is the next step, and whether free placement is worth taking at all,
   since this layout is deterministic on purpose. Nothing built. Tracked as
   [issue #1](https://github.com/irvan-putra/tangkai/issues/1).
+- **A scaffolded app's own release (a judgment for whoever scaffolds next, not a defect).** The
+  release workflow a new repository gets publishes the APK with a one-line note and nothing that
+  proves the new build upgrades the installed one. That is a choice to make when scaffolding, not
+  something this repository gets wrong: the scaffolded app is a starting point, and its first
+  release is its owner's to describe.
 
 ## Development
 
