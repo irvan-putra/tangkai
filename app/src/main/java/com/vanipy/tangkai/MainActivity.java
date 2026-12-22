@@ -38,8 +38,6 @@ public final class MainActivity extends Activity {
     private static final int ACCENT = 0xFF4F9181;
     private static final int PAPER = 0xFFFAF8F5;
     private static final int CARD = 0xFFF2EDE6;
-    /** Fixed slots for the quiet lines, decided here so nothing is measured while the app runs. */
-    private static final int COUNT_SLOT_DP = 84;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
@@ -220,7 +218,7 @@ public final class MainActivity extends Activity {
         version.setText("v" + BuildConfig.VERSION_NAME);
         bar.addView(version);
         // The count stays on the title row; only the time moves to the row below it.
-        metaCount = quietLine(Gravity.START, dp(8), dp(6));
+        metaCount = quietLine(Gravity.END, dp(8), dp(6));
         bar.addView(metaCount);
         bar.addView(headerButton("Refresh", this::refresh));
         bar.addView(headerButton("Pairing", this::showPairing));
@@ -270,27 +268,21 @@ public final class MainActivity extends Activity {
             int inner = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
             View title = getChildAt(0), version = getChildAt(1), count = getChildAt(2),
                     refresh = getChildAt(3), pairing = getChildAt(4);
-            natural(count);
             natural(version);
+            natural(count);
             natural(refresh);
             natural(pairing);
-            int countNatural = count.getMeasuredWidth();
             int gap = dp(GAP_DP);
             int beside = version.getMeasuredWidth() + gap;
-            int tailSingle = dp(COUNT_SLOT_DP) + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
+            int tail = count.getMeasuredWidth() + gap
+                    + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
             natural(title);
-            wrapped = title.getMeasuredWidth() + beside + tailSingle > inner;
+            wrapped = title.getMeasuredWidth() + beside + tail > inner;
             if (wrapped) {
                 int room = Math.max(inner - beside, 0);
                 title.measure(MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            } else {
-                // One line keeps the count in its fixed slot, so the number never shifts the row.
-                natural(count, dp(COUNT_SLOT_DP));
             }
-            int tail = wrapped
-                    ? countNatural + gap + refresh.getMeasuredWidth() + pairing.getMeasuredWidth()
-                    : tailSingle;
             tailSplit = wrapped && tail > inner;
             int titleHeight = Math.max(title.getMeasuredHeight(), version.getMeasuredHeight());
             int tailHeight = Math.max(count.getMeasuredHeight(),
@@ -318,16 +310,15 @@ public final class MainActivity extends Activity {
             int titleTop = wrapped ? y : y + (Math.max(titleHeight, tailHeight) - titleHeight) / 2;
             int x = place(title, start, titleTop, titleHeight);
             place(version, x + gap, titleTop, titleHeight);
+            int tailWidth = count.getMeasuredWidth() + gap
+                    + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
             if (!wrapped) {
-                int tailWidth = count.getMeasuredWidth() + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
                 int tailTop = y + (Math.max(titleHeight, tailHeight) - tailHeight) / 2;
                 int tx = place(count, end - tailWidth, tailTop, tailHeight);
-                tx = place(refresh, tx, tailTop, tailHeight);
+                tx = place(refresh, tx + gap, tailTop, tailHeight);
                 place(pairing, tx, tailTop, tailHeight);
             } else {
                 int tailTop = y + titleHeight;
-                int tailWidth = count.getMeasuredWidth() + gap
-                        + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
                 if (tailWidth <= end - start) {
                     int tx = place(count, end - tailWidth, tailTop, tailHeight);
                     tx = place(refresh, tx + gap, tailTop, tailHeight);
@@ -342,16 +333,10 @@ public final class MainActivity extends Activity {
             }
         }
 
-        /** Measures a child at its natural size, or at a fixed width when one is given. */
-        private void natural(View view, int width) {
-            int spec = width > 0
-                    ? MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
-                    : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
-            view.measure(spec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        }
-
+        /** Measures a child at the size its own content asks for. */
         private void natural(View view) {
-            natural(view, 0);
+            view.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         }
 
         /** Puts one child on a line, centred in it, and returns where the next one starts. */

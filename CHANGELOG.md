@@ -2,9 +2,11 @@
 
 ## 0.1.9
 
+- The card count sits with the actions at the right end of the title row, next to Refresh, instead
+  of floating in the gap after the version.
 - The title row breaks onto a second line when the text size leaves no room for everything: the
-  title and the version stay on the first line, and the card count, Refresh and Pairing move to the
-  next one, right-aligned. Nothing is squeezed out of the header at any text size.
+  title and the version stay on the first line, and the count, Refresh and Pairing move to the next
+  one, right-aligned. Nothing is squeezed out of the header at any text size.
 
 ## 0.1.8
 
