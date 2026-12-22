@@ -23,6 +23,8 @@ public final class MapView extends View {
 
     static final int[] PALETTE = {0xFF4F9181, 0xFFC07A52, 0xFF6F8FB8, 0xFFA87FA8, 0xFF8F9A5F};
     private static final int ROOT_COLOR = 0xFF3E7C6D;
+    /** The name paint's size, in map units: the size a card title has at 1:1. */
+    private static final float NAME_SIZE = 16f;
     private static final float NAME_LINE = 19f;
     private static final float STATUS_LINE = 15.5f;
 
@@ -53,7 +55,7 @@ public final class MapView extends View {
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(1.4f);
         namePaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-        namePaint.setTextSize(16f);
+        namePaint.setTextSize(NAME_SIZE);
         namePaint.setTextAlign(Paint.Align.CENTER);
         statusPaint.setTextSize(12f);
         statusPaint.setTextAlign(Paint.Align.CENTER);
@@ -154,8 +156,12 @@ public final class MapView extends View {
         float padding = 24f;
         float fitScale = Math.min((getWidth() - padding) / Math.max(1f, right - left),
                 (getHeight() - padding) / Math.max(1f, bottom - top));
-        scale = Math.max(Math.min(fitScale, 1f), 0.02f);
-        if (items == layout.items) minScale = scale * 0.65f;
+        // The whole graph on screen puts the card names at about two pixels, so the map opens at the
+        // design's own size instead: at 1:1 a title is NAME_SIZE tall and about five cards fit
+        // across. Pinching out still reaches the whole graph.
+        boolean everything = items == layout.items;
+        scale = Math.max(Math.min(everything ? 1f : fitScale, 1f), 0.02f);
+        if (everything) minScale = fitScale * 0.65f;
         tx = getWidth() / 2f - (left + right) / 2f * scale;
         ty = getHeight() / 2f - (top + bottom) / 2f * scale;
         invalidate();

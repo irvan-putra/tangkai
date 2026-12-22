@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.11
+
+- The map opens at 100%, where a card title is 16 pixels and about five cards fit across, instead
+  of fitted to the whole graph where a title is about two pixels. Pinching out still reaches the
+  whole graph.
+- The tab row marks the current tab with the accent colour and an underline. Map, Text and Notes
+  all stay at full ink, so the two that are not current read as available rather than switched off,
+  and every tab keeps the same weight so choosing one cannot nudge the row.
+
 ## 0.1.10
 
 - The update time is never cut. When the text size leaves no room for it beside Map, Text and

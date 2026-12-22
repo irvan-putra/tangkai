@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -515,8 +516,18 @@ public final class MainActivity extends Activity {
 
     private void render() {
         if (content == null) return;
+        // The current tab carries the accent and an underline; the others stay at full ink so they
+        // read as available rather than switched off. Nothing in this row is ever disabled. Every
+        // tab keeps the same weight, so choosing another one cannot nudge the row sideways.
         for (int i = 0; i < tabs.getChildCount(); i++) {
-            tabs.getChildAt(i).setAlpha(i == tab ? 1f : 0.45f);
+            TextView button = (TextView) tabs.getChildAt(i);
+            boolean current = i == tab;
+            button.setTextColor(current ? ACCENT : INK);
+            button.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            button.setPaintFlags(current
+                    ? button.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG
+                    : button.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
+            button.setAlpha(1f);
         }
         content.removeAllViews();
         if (payload == null) {
