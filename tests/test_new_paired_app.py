@@ -66,6 +66,13 @@ class ScaffoldTest(unittest.TestCase):
                                cwd=self.out, capture_output=True, text=True)
         self.assertEqual(0, check.returncode, check.stderr)
 
+    @unittest.skipUnless(__import__("importlib").util.find_spec("PIL"), "needs Pillow")
+    def test_the_icon_is_redrawn_at_the_new_version(self):
+        self.scaffold()
+        made = (self.out / "app/src/main/res/drawable/ic_launcher.png").read_bytes()
+        source = (ROOT / "app/src/main/res/drawable/ic_launcher.png").read_bytes()
+        self.assertNotEqual(source, made)
+
     def test_the_release_redraws_the_version_badge(self):
         self.scaffold()
         release = (self.out / ".github/workflows/release.yml").read_text(encoding="utf-8")

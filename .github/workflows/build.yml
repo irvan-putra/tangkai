@@ -45,12 +45,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
+      - name: Pillow, so the scaffold redraws the icon here too
+        run: python3 -m pip install Pillow==12.3.0
       - name: The scaffold and the signing tools
         run: python3 -m unittest tests.test_new_paired_app tests.test_signing -v
       - name: Scaffold another app and build it
         run: |
           set -euo pipefail
-          python3 -m pip install Pillow==12.3.0
           python3 tools/new_paired_app.py --package com.example.paired --label paired \
             --feed https://example.com/paired/feed/index.txt --out /tmp/paired
           cd /tmp/paired
