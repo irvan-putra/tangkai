@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+
+- The update time is never cut. When the text size leaves no room for it beside Map, Text and
+  Notes, it takes a line of its own underneath, right-aligned.
+
 ## 0.1.9
 
 - The card count sits with the actions at the right end of the title row, next to Refresh, instead

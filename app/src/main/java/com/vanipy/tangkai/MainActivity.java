@@ -217,24 +217,24 @@ public final class MainActivity extends Activity {
         version.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
         version.setText("v" + BuildConfig.VERSION_NAME);
         bar.addView(version);
-        // The count stays on the title row; only the time moves to the row below it.
+        // The count sits with the controls; the title row breaks if the text size needs it.
         metaCount = quietLine(Gravity.END, dp(8), dp(6));
         bar.addView(metaCount);
         bar.addView(headerButton("Refresh", this::refresh));
         bar.addView(headerButton("Pairing", this::showPairing));
         column.addView(bar);
 
-        LinearLayout tabRow = row();
+        TabRow tabRow = new TabRow(this);
         tabRow.setPadding(dp(12), 0, dp(12), dp(4));
         tabs = row();
         tabs.addView(tabButton("Map", 0));
         tabs.addView(tabButton("Text", 1));
         tabs.addView(tabButton("Notes", 2));
         tabRow.addView(tabs);
-        // The time takes the space to the right of the tabs, level with Map, Text and Notes, under
-        // Refresh and Pairing. It is the part that gives way if that space is ever too short.
+        // The time sits at the right end of the tab row, level with Map, Text and Notes. When the
+        // text size leaves no room for it there, it takes a line of its own underneath.
         metaTime = quietLine(Gravity.END, dp(8), dp(10));
-        tabRow.addView(metaTime, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabRow.addView(metaTime);
         column.addView(tabRow);
 
         content = new FrameLayout(this);
@@ -243,6 +243,87 @@ public final class MainActivity extends Activity {
         root.removeAllViews();
         root.addView(column);
         render();
+    }
+
+    /** Measures a view at the size its own content asks for. */
+    private static void naturalSize(View view) {
+        view.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+    }
+
+    /**
+     * The tab row. The tabs sit at the left and the update time at the right end while the two fit
+     * on one line. When the text size leaves no room, the time moves to a line of its own underneath,
+     * right-aligned, rather than being cut. The tabs themselves wrap if they must.
+     */
+    private final class TabRow extends ViewGroup {
+        private static final int GAP_DP = 6;
+        private boolean timeBelow;
+
+        TabRow(Context context) {
+            super(context);
+        }
+
+        @Override protected LayoutParams generateDefaultLayoutParams() {
+            return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int inner = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+            int count = getChildCount();
+            for (int i = 0; i < count; i++) naturalSize(getChildAt(i));
+            int tabs = 0;
+            for (int i = 0; i < count - 1; i++) tabs += getChildAt(i).getMeasuredWidth();
+            View time = getChildAt(count - 1);
+            timeBelow = tabs + dp(GAP_DP) + time.getMeasuredWidth() > inner;
+            int height = tabsHeight(inner) + (timeBelow ? time.getMeasuredHeight() : 0);
+            setMeasuredDimension(MeasureSpec.getSize(widthSpec),
+                    height + getPaddingTop() + getPaddingBottom());
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int start = getPaddingLeft();
+            int end = getWidth() - getPaddingRight();
+            int y = getPaddingTop();
+            int x = start;
+            int line = 0;
+            int count = getChildCount();
+            for (int i = 0; i < count - 1; i++) {
+                View tab = getChildAt(i);
+                int width = tab.getMeasuredWidth();
+                if (x > start && x + width > end) {
+                    y += line;
+                    x = start;
+                    line = 0;
+                }
+                tab.layout(x, y, x + width, y + tab.getMeasuredHeight());
+                line = Math.max(line, tab.getMeasuredHeight());
+                x += width;
+            }
+            View time = getChildAt(count - 1);
+            int timeTop = timeBelow ? y + line : y + (line - time.getMeasuredHeight()) / 2;
+            time.layout(end - time.getMeasuredWidth(), timeTop,
+                    end, timeTop + time.getMeasuredHeight());
+        }
+
+        /** The height the tabs take once they wrap onto as many lines as they need. */
+        private int tabsHeight(int inner) {
+            int height = 0;
+            int x = 0;
+            int line = 0;
+            for (int i = 0; i < getChildCount() - 1; i++) {
+                View tab = getChildAt(i);
+                int width = tab.getMeasuredWidth();
+                if (x > 0 && x + width > inner) {
+                    height += line;
+                    x = 0;
+                    line = 0;
+                }
+                x += width;
+                line = Math.max(line, tab.getMeasuredHeight());
+            }
+            return height + line;
+        }
     }
 
     /**
@@ -268,15 +349,15 @@ public final class MainActivity extends Activity {
             int inner = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
             View title = getChildAt(0), version = getChildAt(1), count = getChildAt(2),
                     refresh = getChildAt(3), pairing = getChildAt(4);
-            natural(version);
-            natural(count);
-            natural(refresh);
-            natural(pairing);
+            naturalSize(version);
+            naturalSize(count);
+            naturalSize(refresh);
+            naturalSize(pairing);
             int gap = dp(GAP_DP);
             int beside = version.getMeasuredWidth() + gap;
             int tail = count.getMeasuredWidth() + gap
                     + refresh.getMeasuredWidth() + pairing.getMeasuredWidth();
-            natural(title);
+            naturalSize(title);
             wrapped = title.getMeasuredWidth() + beside + tail > inner;
             if (wrapped) {
                 int room = Math.max(inner - beside, 0);
@@ -331,12 +412,6 @@ public final class MainActivity extends Activity {
                     place(pairing, tx, buttonsTop, buttonsHeight);
                 }
             }
-        }
-
-        /** Measures a child at the size its own content asks for. */
-        private void natural(View view) {
-            view.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         }
 
         /** Puts one child on a line, centred in it, and returns where the next one starts. */
