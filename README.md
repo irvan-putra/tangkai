@@ -95,6 +95,9 @@ payload can take one or two checks in the app to appear.
 
 The general shape, for someone publishing a sealed payload to another phone on their own host,
 is tindak's [docs/paired-feed-for-another-instinct.md](https://github.com/irvan-putra/tindak/blob/main/docs/paired-feed-for-another-instinct.md).
+The app half, from a JSON document to a signed APK, is
+[docs/paired-app-for-another-instinct.md](docs/paired-app-for-another-instinct.md), with
+`tools/new_paired_app.py` doing the copying and `tools/signing.py` the key.
 
 ## Test
 

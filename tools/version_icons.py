@@ -13,7 +13,7 @@ Glyph: one stem branching into three, each branch ending in a dot - a map
 that grows outward from one point. Flat colours, legible at 48px.
 
 Badge: numbers only, a full-width strip across the bottom 24% of the icon.
-Outputs match the com.vanipy family standard:
+Outputs match the family icon standard:
 - legacy mipmap PNGs per density (rounded-square, strip)
 - ic_launcher_round per density
 - adaptive foreground + themed monochrome (432px), numbers cut out of the strip
