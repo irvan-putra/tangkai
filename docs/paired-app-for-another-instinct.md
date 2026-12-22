@@ -76,6 +76,14 @@ they are what the phone on the other side already speaks.
 
 ## 4. Build it
 
+The machine needs four things, and the first failure you will see names the missing one:
+
+- **JDK 17.** With anything older the build stops with "Android Gradle plugin requires Java 17".
+- **The Android SDK**, with `ANDROID_HOME` set or a `local.properties` naming it. Android Studio
+  installs both; without it, `sdkmanager` from the command-line tools does the same.
+- **`gh`**, the GitHub CLI, for the secrets in step 5 and the release.
+- **`gpg`**, for the encrypted key backup.
+
     cd ../notes-app
     ./gradlew test assembleDebug
 
@@ -108,20 +116,31 @@ from a lost machine:
 The certificate fingerprint must match the one the app was first published with, or the
 release will install as a different app.
 
-## 6. Publish the payload
+## 6. Release it, and install it
+
+Run the release workflow once with a version, from the Actions tab or with `gh`:
+
+    gh workflow run release.yml -f version_name=0.0.1 -f version_code=1
+
+It stamps the version and the icon badge, runs the tests, signs with the four secrets and
+publishes the APK as a GitHub release. Install that APK on the phone.
+
+## 7. Pair, then publish
+
+Open the app and press Pair. It makes a P-256 key on the phone and shows the public half. That
+key is what the document is encrypted to, so this comes before any publish.
 
     python3 tools/publish_payload.py <public key from the app's pairing screen> < document.json
 
 That writes one `IFW1.` line into `site/feed/index.txt`. Commit and push; the site workflow
 checks the file with `--check` before it deploys, so a plaintext document cannot go out by
-accident. The phone fetches `https://example.com/notes/feed/index.txt`, which is the address
-the scaffold put in the app.
+accident. Then **Refresh** in the app: it fetches `https://example.com/notes/feed/index.txt`,
+which is the address the scaffold put in the app, and opens the document. Before the first
+publish it says it is waiting, which is correct.
 
-## 7. Install and pair
-
-Install the APK from the release, open it, and press Pair. The app makes a P-256 key on the
-phone and shows the public half. Send that string back, publish as in step 6, and the phone
-opens the document. Before the first publish it says it is waiting, which is correct.
+A repository that has never published needs Pages switched on once: **Settings → Pages → Build
+and deployment → Source: GitHub Actions**. The scaffold's workflow asks GitHub to enable it as
+well, but the setting is worth knowing when a first deploy fails.
 
 The address in the build is only the default. **Pairing → Change address** stores a different
 one on the phone and wins over it, so moving to another host later needs no new build; it has

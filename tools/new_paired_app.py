@@ -48,6 +48,7 @@ COPY = [
     "tools/encrypt_feed.py",
     "tools/publish_payload.py",
     "tools/version_icons.py",
+    "tools/signing.py",
     "tools/assets",
     "tests/feed.cjs",
 ]
@@ -110,6 +111,9 @@ jobs:
       - name: Check the payload file
         run: python3 tools/publish_payload.py --check
       - uses: actions/configure-pages@v5
+        with:
+          # A repository that has never published has Pages off; this turns it on.
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -217,19 +221,10 @@ Three files carry the document:
 - `app/src/main/java/{pkgpath}/MapView.java` the picture, if you want one
 - `app/src/main/java/{pkgpath}/Outline.java` the rows in the Text tab
 
-The address above is only the default the build carries. To point an installed app somewhere
-else, open **Pairing** in the app and use **Change address**: it is stored on the phone and
-wins over the default, so moving hosts needs no new build. An address has to start with
-`https://` and name a host.
-
-## Publish
-
-    python3 tools/publish_payload.py <public key from the app> < document.json
-
-writes `site/feed/index.txt` as one `IFW1.` line; commit and push, and the site workflow
-publishes it. Before the first publish the file holds `IFW0.awaiting-pairing`.
-
 ## Build and release
+
+Needs JDK 17 and the Android SDK (`ANDROID_HOME` or `local.properties`), plus `gh` and `gpg`
+for the release and the key backup.
 
     ./gradlew test assembleDebug
 
@@ -238,8 +233,24 @@ version you release; to do it by hand, `python3 tools/version_icons.py <version>
 Pillow installed.
 
 A signed release comes from the release workflow. Create the key once with
-`tools/signing.py` in the repository you copied this from, set the four secrets it prints,
-and keep its encrypted backup somewhere outside this repository.
+`python3 tools/signing.py new --alias <name> --name "CN=..., O=..., C=..." --out ~/keys/<name>`,
+set the four secrets it prints, and keep its encrypted backup somewhere outside this
+repository.
+
+## Pair, then publish
+
+Install the release, open the app and press Pair. It shows a public key; that key is what the
+document is encrypted to.
+
+    python3 tools/publish_payload.py <public key from the app> < document.json
+
+writes `site/feed/index.txt` as one `IFW1.` line; commit and push, and the site workflow
+publishes it. Before the first publish the file holds `IFW0.awaiting-pairing`.
+
+The address above is only the default the build carries. To point an installed app somewhere
+else, open **Pairing** in the app and use **Change address**: it is stored on the phone and
+wins over the default, so moving hosts needs no new build. An address has to start with
+`https://` and name a host.
 """
 
 
