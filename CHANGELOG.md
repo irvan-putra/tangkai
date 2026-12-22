@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.12
+
+- The whole screen keeps clear of the status bar, the navigation bar and any display cutout: the
+  layout is padded by the system insets, so nothing the app draws can sit under them.
+
 ## 0.1.11
 
 - The map opens at 100%, where a card title is 16 pixels and about five cards fit across, instead

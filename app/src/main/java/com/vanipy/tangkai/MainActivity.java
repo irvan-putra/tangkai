@@ -5,8 +5,10 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,6 +18,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -58,6 +61,7 @@ public final class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(PAPER);
         setContentView(root);
+        keepClearOfSystemBars(root);
         String cached = prefs.cache();
         if (cached != null) {
             try {
@@ -244,6 +248,25 @@ public final class MainActivity extends Activity {
         root.removeAllViews();
         root.addView(column);
         render();
+    }
+
+    /**
+     * Keeps the whole screen clear of the status bar, the navigation bar and any display cutout, so
+     * nothing the app draws can end up under them. On a window the system already fits this is zero.
+     */
+    private void keepClearOfSystemBars(View view) {
+        view.setOnApplyWindowInsetsListener((target, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                target.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                target.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
+        view.requestApplyInsets();
     }
 
     /** Measures a view at the size its own content asks for. */
