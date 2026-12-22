@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7
+
+- The feed address can be changed on the phone, without a new build: **Pairing → Change
+  address** stores it and wins over the address the build carries. The field now refuses
+  anything that is not `https://` with a host, instead of saving it and failing on the next
+  fetch.
+
 ## 0.1.6
 
 - The update stamp shows the date and the zone as well as the time: 21 Dec 2026 22:57 WIB.

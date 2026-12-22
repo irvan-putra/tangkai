@@ -217,6 +217,11 @@ Three files carry the document:
 - `app/src/main/java/{pkgpath}/MapView.java` the picture, if you want one
 - `app/src/main/java/{pkgpath}/Outline.java` the rows in the Text tab
 
+The address above is only the default the build carries. To point an installed app somewhere
+else, open **Pairing** in the app and use **Change address**: it is stored on the phone and
+wins over the default, so moving hosts needs no new build. An address has to start with
+`https://` and name a host.
+
 ## Publish
 
     python3 tools/publish_payload.py <public key from the app> < document.json

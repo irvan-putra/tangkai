@@ -155,11 +155,6 @@ for package, version and label, and patuh checks the published release afterward
 
 Ideas, not built yet.
 
-- **A scaffolded app should not bake its feed address into the build (idea).** The scaffold
-  writes the address into the app, so the first host change means re-scaffolding and rebuilding.
-  A fix could read the address from a config the app fetches, or take a new address as part of
-  re-pairing, so a new host arrives with the new key. Nothing built. Tracked as
-  [issue #2](https://github.com/irvan-putra/tangkai/issues/2).
 - **Focus a card, not only the map (idea).** [Endless Paper](https://vanipy.com/kaji/endless-paper/)
   keeps everything on one infinite canvas and lets a detail come forward while the whole stays a
   gesture away. This map already is a canvas with a reading size; the open question is whether

@@ -123,6 +123,10 @@ Install the APK from the release, open it, and press Pair. The app makes a P-256
 phone and shows the public half. Send that string back, publish as in step 6, and the phone
 opens the document. Before the first publish it says it is waiting, which is correct.
 
+The address in the build is only the default. **Pairing → Change address** stores a different
+one on the phone and wins over it, so moving to another host later needs no new build; it has
+to start with `https://` and name a host.
+
 ## What this deliberately leaves out
 
 - **A passphrase-locked web page.** The app that started this pattern had one and it was

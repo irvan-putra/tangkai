@@ -166,10 +166,31 @@ public final class MainActivity extends Activity {
                 .setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    prefs.setFeedUrl(input.getText().toString());
+                    String address = input.getText().toString().trim();
+                    if (!isFeedAddress(address)) {
+                        Toast.makeText(this, "An address starts with https:// and names a host.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    prefs.setFeedUrl(address);
                     showPairing();
                 })
                 .show();
+    }
+
+    /**
+     * The reader only accepts https with a host, so the field refuses anything else before it is
+     * stored. Changing the address needs no new build: the default comes from the build, the
+     * stored one wins, and this is where it is stored.
+     */
+    static boolean isFeedAddress(String value) {
+        if (value == null) return false;
+        String address = value.trim();
+        if (!address.startsWith("https://")) return false;
+        String rest = address.substring("https://".length());
+        int slash = rest.indexOf('/');
+        String host = slash < 0 ? rest : rest.substring(0, slash);
+        return !host.isEmpty() && host.contains(".") && !host.startsWith(".");
     }
 
     private void copy(String value) {
