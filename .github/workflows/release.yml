@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   consistency:
-    uses: irvan-putra/patuh/.github/workflows/release-gate.yml@e8de87ba2ba1e69f0df1b1246fc18eb831564df8
+    uses: irvan-putra/patuh/.github/workflows/release-gate.yml@af3a24f753866cd6ce2f9ba5eb14a19e1957941e
     with:
       app: tangkai
       published: false
@@ -155,7 +155,7 @@ jobs:
 
   verify:
     needs: publish
-    uses: irvan-putra/patuh/.github/workflows/release-gate.yml@e8de87ba2ba1e69f0df1b1246fc18eb831564df8
+    uses: irvan-putra/patuh/.github/workflows/release-gate.yml@af3a24f753866cd6ce2f9ba5eb14a19e1957941e
     with:
       app: tangkai
       published: true
