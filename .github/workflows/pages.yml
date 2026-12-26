@@ -33,6 +33,11 @@ jobs:
       - name: The feed is ciphertext and nothing else
         run: python3 tools/publish_payload.py --check pages-base/feed/index.txt
       - run: mkdir _site && cp -r pages-base/. _site/
+      - name: The site's pages run without throwing
+        # Drives the built site in a real browser for a minute: a page whose own script throws
+        # passes every other check and shows a reader a blank block. The binary is pinned in
+        # tools/bombadil_check.mjs. Added 2026-12-26.
+        run: node tools/bombadil_check.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
