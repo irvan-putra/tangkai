@@ -153,7 +153,7 @@ for package, version and label, and patuh checks the published release afterward
 
 ## Roadmap
 
-Ideas, not built yet.
+Ideas and open items.
 
 - **Focus a card, not only the map (idea).** [Endless Paper](https://vanipy.com/kaji/endless-paper/)
   keeps everything on one infinite canvas and lets a detail come forward while the whole stays a
@@ -166,6 +166,10 @@ Ideas, not built yet.
   proves the new build upgrades the installed one. That is a choice to make when scaffolding, not
   something this repository gets wrong: the scaffolded app is a starting point, and its first
   release is its owner's to describe.
+- **Coverage from the browser run that already exists.** The smoke run drives the map at three
+  viewports, and the ranges it touches are now measured rather than guessed. What is open is the
+  gate that reads the figure. Tracked as
+  [issue #3](https://github.com/irvan-putra/tangkai/issues/3).
 
 ## Development
 
