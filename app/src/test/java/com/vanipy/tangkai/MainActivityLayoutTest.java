@@ -61,6 +61,15 @@ public final class MainActivityLayoutTest {
         }
     }
 
+    /**
+     * Two children are on one line when their vertical ranges overlap. Their tops
+     * are not equal: each is centred in the line, so a short one sits lower than a
+     * tall one, and asserting equal tops would be asserting the wrong thing.
+     */
+    private static boolean sameLine(View a, View b) {
+        return a.getTop() < b.getBottom() && b.getTop() < a.getBottom();
+    }
+
     private static void layOut(ViewGroup group, int width) {
         group.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -74,7 +83,8 @@ public final class MainActivityLayoutTest {
         View tabs = row.getChildAt(0);
         View time = row.getChildAt(1);
 
-        assertEquals("the time is not against the right edge", row.getWidth(), time.getRight());
+        assertEquals("the time is not against the right edge",
+                row.getWidth() - row.getPaddingRight(), time.getRight());
         assertTrue("the time is above the tabs", time.getTop() >= tabs.getTop());
         assertTrue("the time is below the tabs", time.getBottom() <= tabs.getBottom());
         assertTrue("the time is not level with the tabs",
@@ -90,16 +100,17 @@ public final class MainActivityLayoutTest {
 
         assertTrue("the time did not move under the tabs", time.getTop() >= tabs.getBottom());
         assertTrue("the row did not grow to hold the second line", row.getHeight() > tabs.getBottom());
-        assertEquals("the time is not against the right edge", row.getWidth(), time.getRight());
+        assertEquals("the time is not against the right edge",
+                row.getWidth() - row.getPaddingRight(), time.getRight());
     }
 
     @Test public void withRoomTheHeaderKeepsOneLine() {
         ViewGroup bar = group(withContent(), "HeaderBar");
         layOut(bar, WIDE);
 
-        int top = bar.getChildAt(0).getTop();
+        View title = bar.getChildAt(0);
         for (int i = 1; i < bar.getChildCount(); i++) {
-            assertEquals("child " + i + " broke onto another line", top, bar.getChildAt(i).getTop());
+            assertTrue("child " + i + " broke onto another line", sameLine(title, bar.getChildAt(i)));
         }
     }
 
@@ -111,7 +122,7 @@ public final class MainActivityLayoutTest {
         View version = bar.getChildAt(1);
         View count = bar.getChildAt(2);
 
-        assertEquals("the version left the title's line", title.getTop(), version.getTop());
-        assertTrue("the count did not move to the next line", count.getTop() >= version.getBottom());
+        assertTrue("the version left the title's line", sameLine(title, version));
+        assertTrue("the count did not move below the title's line", count.getTop() >= title.getBottom());
     }
 }
