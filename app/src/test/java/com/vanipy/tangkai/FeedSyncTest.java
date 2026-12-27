@@ -5,18 +5,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.OutputStream;
 import java.math.BigInteger;
-import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.KeyPair;
@@ -32,33 +30,46 @@ import javax.crypto.KeyAgreement;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** FeedSync against a real HTTP server on loopback: every answer the feed can give. */
+/** FeedSync against a real HTTP server: every answer the feed can give. */
 public final class FeedSyncTest {
 
-    private HttpServer server;
+    private MockWebServer server;
     private String base;
     private KeyPair keys;
 
     @Before public void serve() throws Exception {
         keys = Crypto.generate();
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/ok", reply(200, FeedSync.PREFIX + seal(keys, "{\"a\":1}")));
-        server.createContext("/empty", reply(200, "  \n\t "));
-        server.createContext("/awaiting", reply(200, FeedSync.AWAITING + "\n"));
-        server.createContext("/notfeed", reply(200, "just some text\n"));
-        server.createContext("/badkey", reply(200, FeedSync.PREFIX + "not a payload"));
-        server.createContext("/missing", reply(404, "no such feed"));
-        server.createContext("/big", reply(200, FeedSync.PREFIX + seal(keys, bigPayload())));
+        // Sealed here, not in the dispatcher: sealing throws, and the dispatcher cannot.
+        String ok = FeedSync.PREFIX + seal(keys, "{\"a\":1}");
+        String big = FeedSync.PREFIX + seal(keys, bigPayload());
+        server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) {
+                String path = request.getPath() == null ? "" : request.getPath();
+                if (path.startsWith("/ok")) return answer(200, ok);
+                if (path.startsWith("/big")) return answer(200, big);
+                if (path.startsWith("/empty")) return answer(200, "  \n\t ");
+                if (path.startsWith("/awaiting")) return answer(200, FeedSync.AWAITING + "\n");
+                if (path.startsWith("/notfeed")) return answer(200, "just some text\n");
+                if (path.startsWith("/badkey")) return answer(200, FeedSync.PREFIX + "not a payload");
+                if (path.startsWith("/missing")) return answer(404, "no such feed");
+                return answer(500, "unexpected path " + path);
+            }
+        });
         server.start();
-        base = "http://127.0.0.1:" + server.getAddress().getPort();
+        base = server.url("/").toString();
     }
 
-    @After public void stop() {
-        server.stop(0);
+    @After public void stop() throws Exception {
+        server.shutdown();
+    }
+
+    private static MockResponse answer(int code, String body) {
+        return new MockResponse().setResponseCode(code).setBody(body);
     }
 
     @Test public void aSealedFeedIsOpened() {
-        FeedSync.Result result = FeedSync.fetch(base + "/ok", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "ok", Crypto.encodePrivate(keys.getPrivate()));
 
         assertTrue(result.ok);
         assertEquals("Fetched.", result.status);
@@ -66,14 +77,14 @@ public final class FeedSyncTest {
     }
 
     @Test public void aBodyLargerThanTheReadBufferArrivesWhole() {
-        FeedSync.Result result = FeedSync.fetch(base + "/big", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "big", Crypto.encodePrivate(keys.getPrivate()));
 
         assertTrue(result.ok);
         assertEquals(bigPayload(), result.payload);
     }
 
     @Test public void anEmptyFileIsRefused() {
-        FeedSync.Result result = FeedSync.fetch(base + "/empty", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "empty", Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertEquals("The feed file is empty.", result.status);
@@ -81,48 +92,45 @@ public final class FeedSyncTest {
     }
 
     @Test public void aFeedWithNothingPublishedYetSaysSo() {
-        FeedSync.Result result = FeedSync.fetch(base + "/awaiting", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "awaiting", Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertEquals("Waiting for the first publish.", result.status);
     }
 
     @Test public void somethingThatIsNotAFeedIsRefused() {
-        FeedSync.Result result = FeedSync.fetch(base + "/notfeed", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "notfeed", Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertEquals("That file is not a feed payload.", result.status);
     }
 
     @Test public void anUnpairedAppIsToldSoBeforeAnythingIsOpened() {
-        FeedSync.Result result = FeedSync.fetch(base + "/ok", null);
+        FeedSync.Result result = FeedSync.fetch(base + "ok", null);
 
         assertFalse(result.ok);
         assertEquals("Not paired yet.", result.status);
     }
 
     @Test public void anHttpErrorIsReportedWithItsCode() {
-        FeedSync.Result result = FeedSync.fetch(base + "/missing", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "missing", Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertEquals("The feed returned HTTP 404.", result.status);
     }
 
     @Test public void aPayloadThatWillNotOpenIsReportedNotThrown() {
-        FeedSync.Result result = FeedSync.fetch(base + "/badkey", Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(base + "badkey", Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertTrue(result.status, result.status.startsWith("Fetch failed: "));
     }
 
     @Test public void aConnectionThatFailsIsReportedNotThrown() throws Exception {
-        int closed;
-        try (ServerSocket probe = new ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
-            closed = probe.getLocalPort();
-        }
+        String closed = server.url("/ok").toString();
+        server.shutdown();
 
-        FeedSync.Result result = FeedSync.fetch("http://127.0.0.1:" + closed + "/feed",
-                Crypto.encodePrivate(keys.getPrivate()));
+        FeedSync.Result result = FeedSync.fetch(closed, Crypto.encodePrivate(keys.getPrivate()));
 
         assertFalse(result.ok);
         assertTrue(result.status, result.status.startsWith("Fetch failed: "));
@@ -137,16 +145,6 @@ public final class FeedSyncTest {
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < 2000; i++) out.append("line ").append(i).append(' ');
         return out.toString();
-    }
-
-    private static HttpHandler reply(int code, String body) {
-        return (HttpExchange exchange) -> {
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(code, bytes.length);
-            try (OutputStream out = exchange.getResponseBody()) {
-                out.write(bytes);
-            }
-        };
     }
 
     /** The publisher side, written the way tools/encrypt_feed.py writes it. */

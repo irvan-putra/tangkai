@@ -143,6 +143,10 @@ dependencies {
     // runtime instead of a hand-written Context, which would pass while the real one
     // behaves differently. Nothing here ships in the app.
     testImplementation 'org.robolectric:robolectric:4.11.1'
+    // Test-only: FeedSync talks HTTP, so its test needs a real server. The Android
+    // unit-test source set compiles against the Android SDK jar, which does not carry
+    // com.sun.net.httpserver, so MockWebServer is the server it can use.
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
     androidTestImplementation 'androidx.test:runner:1.5.2'
     androidTestImplementation 'androidx.test:rules:1.5.0'
     androidTestImplementation 'androidx.test:core:1.5.0'
