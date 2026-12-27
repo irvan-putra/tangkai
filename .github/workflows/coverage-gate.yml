@@ -44,6 +44,16 @@ jobs:
           name: coverage-report-unit
           path: app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml
           if-no-files-found: warn
+      # The JUnit XML, for the same reason: when a test fails the gate never runs and the report
+      # above is never written, so the only thing the log carries is the test's name. The XML has
+      # the assertion message, which is what someone fixing it needs. if: always().
+      - name: Upload the unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
 
   # The instrumented half: the same gate over the classes only a phone reaches. AGP instruments
   # the debug APK for this run, which is why it is a separate invocation with -PdeviceCoverage.
