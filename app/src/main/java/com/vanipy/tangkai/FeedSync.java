@@ -44,9 +44,14 @@ public final class FeedSync {
             String json = Crypto.decrypt(body.substring(PREFIX.length()), key);
             return new Result(json, "Fetched.", true);
         } catch (Exception error) {
-            String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-            return new Result(null, "Fetch failed: " + message, false);
+            return new Result(null, "Fetch failed: " + describe(error), false);
         }
+    }
+
+    /** What to say about a failure: its message, or its kind when it carries none. */
+    static String describe(Exception error) {
+        String message = error.getMessage();
+        return message == null ? error.getClass().getSimpleName() : message;
     }
 
     private static String read(InputStream in) throws Exception {
