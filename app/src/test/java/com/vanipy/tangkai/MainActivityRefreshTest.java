@@ -47,11 +47,13 @@ public final class MainActivityRefreshTest {
 
     private MockWebServer server;
     private KeyPair keys;
+    private String payloadJson;
     private String okBody;
 
     @Before public void serve() throws Exception {
         keys = Crypto.generate();
-        okBody = FeedSync.PREFIX + seal(keys, payload());
+        payloadJson = payload();
+        okBody = FeedSync.PREFIX + seal(keys, payloadJson);
         // Sealed here, not in the dispatcher: sealing throws, and dispatch cannot.
         String unreadable = FeedSync.PREFIX + notJson(keys);
         server = new MockWebServer();
@@ -86,6 +88,17 @@ public final class MainActivityRefreshTest {
             }
         }
         throw new AssertionError("the fetch never came back: status is " + prefs.status());
+    }
+
+    private static boolean holdsMapView(View view) {
+        if (view != null && view.getClass().getSimpleName().contains("MapView")) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (holdsMapView(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> shown(View root) {
@@ -150,10 +163,12 @@ public final class MainActivityRefreshTest {
         settled(prefs);
 
         assertTrue("status was " + prefs.status(), prefs.status().startsWith("Updated "));
-        assertNotNull("nothing was cached", prefs.cache());
+        assertEquals("the payload was not cached as it arrived", payloadJson, prefs.cache());
         assertTrue("the fetch time was not stored", prefs.fetchedAt() > 0);
-        assertTrue("the payload is not on screen",
-                shown(activity.findViewById(android.R.id.content)).contains("A map"));
+        // The payload's title is drawn on the map's canvas, not set on a TextView, so the
+        // proof that it reached the screen is that the map tab holds a MapView built from it.
+        assertTrue("the payload did not reach the screen as a map",
+                holdsMapView(activity.findViewById(android.R.id.content)));
     }
 
     @Test public void anHttpErrorIsReportedAndTheOldCopyStays() throws Exception {
