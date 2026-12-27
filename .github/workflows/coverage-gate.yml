@@ -34,6 +34,17 @@ jobs:
       - name: Coverage gate, unit half
         run: ./gradlew :app:coverageGate --no-daemon
 
+      # The gate already writes this report; publishing it is what lets anyone read the
+      # per-class detail behind the four totals. if: always() so a failing gate still
+      # hands over the report that explains the failure.
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-unit
+          path: app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml
+          if-no-files-found: warn
+
   # The instrumented half: the same gate over the classes only a phone reaches. AGP instruments
   # the debug APK for this run, which is why it is a separate invocation with -PdeviceCoverage.
   instrumented:
@@ -61,3 +72,15 @@ jobs:
           script: |
             ./gradlew -PdeviceCoverage :app:connectedDebugAndroidTest --no-daemon
             ./gradlew -PdeviceCoverage :app:coverageDeviceGate --no-daemon
+
+      # Same report, instrumented side: the XML the device gate reads, plus the merged
+      # figure when a run also produced one. if: always(), for the same reason.
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-instrumented
+          path: |
+            app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml
+            app/build/reports/coverage/androidTest/debug/connected/report.xml
+          if-no-files-found: warn
