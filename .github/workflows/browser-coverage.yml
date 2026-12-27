@@ -39,6 +39,13 @@ jobs:
         run: |
           echo "playwright $(npx playwright --version)"
           node -e "const {chromium}=require('playwright');console.log('chromium', chromium.executablePath())"
+      # The driver matters as much as the browser: a different driver launches with different
+      # defaults and the same page then measures a different number of ranges. Print which one
+      # this run resolved, rather than assuming it is the lockfile's.
+      - name: The driver the checks will use
+        run: |
+          node -e "const path=require.resolve('@playwright/test');const pkg=require(require('node:path').join(path,'..','package.json'));console.log('@playwright/test', pkg.version, path)"
+
       - name: The page in a real browser
         # The report goes to the repository root, not into the deployed site directory the smoke
         # test writes it beside by default.
