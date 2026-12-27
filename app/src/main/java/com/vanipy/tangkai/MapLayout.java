@@ -81,7 +81,7 @@ public final class MapLayout {
         radii[3] = Math.max(radii[2] + 420f, perRing * (WIDTHS[3] + 16) / (float) (2 * Math.PI));
 
         Map<Payload.Node, Float> need = new IdentityHashMap<>();
-        for (int pass = 0; pass < 120; pass++) {
+        while (true) {
             need.clear();
             double total = 0;
             for (int i = 0; i < root.children.size(); i++) {
