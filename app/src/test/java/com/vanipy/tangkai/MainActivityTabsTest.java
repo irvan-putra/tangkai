@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Paint;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -13,6 +14,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -139,10 +141,46 @@ public final class MainActivityTabsTest {
                 content(activity).getChildAt(0).getClass().getSimpleName().contains("MapView"));
     }
 
-    @Test public void aPairedAppWithNothingCachedSaysSo() {
+    /**
+     * The empty path. render() prints "Nothing on the phone yet." when there is no
+     * payload and the status is empty, but a paired launch calls refresh() straight
+     * afterwards, so that line is on screen only until the fetch answers. What is
+     * stable, and what a person actually ends up looking at, is the status line and
+     * an empty map area; that is what this asserts.
+     */
+    @Test public void aPairedAppWithNothingCachedShowsTheStatusAndNoMap() {
         MainActivity activity = launch(null);
+        Prefs prefs = new Prefs(activity);
+        awaitFetch(prefs);
 
-        assertTrue("the empty screen does not say it has nothing yet",
-                texts(content(activity)).contains("Nothing on the phone yet."));
+        assertTrue("the status is not on screen", texts(content(activity)).contains(prefs.status()));
+        assertFalse("an empty app drew a map", holdsMapView(content(activity)));
+    }
+
+    /** Idles the looper until the launch's fetch has answered, or fails saying it never did. */
+    private static void awaitFetch(Prefs prefs) {
+        long until = System.currentTimeMillis() + 10000;
+        while (System.currentTimeMillis() < until) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            if (!"Fetching…".equals(prefs.status())) return;
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        throw new AssertionError("the launch's fetch never came back: status is " + prefs.status());
+    }
+
+    private static boolean holdsMapView(View view) {
+        if (view != null && view.getClass().getSimpleName().contains("MapView")) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (holdsMapView(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
     }
 }
