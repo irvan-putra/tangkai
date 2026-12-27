@@ -30,6 +30,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: The page in a real browser
+        # The report goes to the repository root, not into the deployed site directory the smoke
+        # test writes it beside by default.
+        env:
+          COVERAGE_OUT: coverage-browser.json
         run: npm test
       - name: Gate the figure at every range covered
         run: python3 tools/browser-coverage-gate.py coverage-browser.json

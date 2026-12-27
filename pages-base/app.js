@@ -16,7 +16,7 @@ areas.forEach(area=>{
  });
 });
 const defs=el('defs');defs.innerHTML='<filter id="shadow" x="-10%" y="-15%" width="120%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#655c4f" flood-opacity=".04"/></filter>';svg.prepend(defs);
-function boundary(n,other){const dx=other.x-n.x,dy=other.y-n.y;const f=Math.min((n.w/2)/Math.abs(dx||.001),(n.h/2)/Math.abs(dy||.001));return {x:n.x+dx*f,y:n.y+dy*f}}
+function boundary(n,other){const dx=other.x-n.x,dy=other.y-n.y;const f=Math.min((n.w/2)/Math.abs(dx),(n.h/2)/Math.abs(dy));return {x:n.x+dx*f,y:n.y+dy*f}}
 for(const [a,b] of connections){const s=boundary(a,b),e=boundary(b,a);const dx=e.x-s.x,dy=e.y-s.y;$('#edges').append(el('path',{d:`M ${s.x} ${s.y} C ${s.x+dx*.5} ${s.y+dy*.12}, ${e.x-dx*.5} ${e.y-dy*.12}, ${e.x} ${e.y}`,stroke:b.area.color,class:'edge'}))}
 function wrap(text,max=27){const words=text.split(' '),lines=[''];for(const word of words){const i=lines.length-1;if((lines[i]+' '+word).trim().length>max)lines.push(word);else lines[i]=(lines[i]+' '+word).trim()}return lines}
 for(const n of nodes){const g=el('g',{class:'node',transform:`translate(${n.x-n.w/2} ${n.y-n.h/2})`,'data-id':n.id});g.append(el('rect',{width:n.w,height:n.h,rx:7,fill:n.area?.tint||'#e7efeb',stroke:n.area?.color||'#99ada0'}));let top=19;

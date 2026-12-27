@@ -37,5 +37,21 @@ function writeCoverage(){
  await page.locator('#viewport').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));const cdp=await page.context().newCDPSession(page);const r=await page.locator('#viewport').boundingBox(),cx=r.x+r.width/2,cy=r.y+r.height/2;
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-35,y:cy,id:1},{x:cx+35,y:cy,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-65,y:cy,id:1},{x:cx+65,y:cy,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.ok((await state()).scale>initial.scale*1.3,'pinch zoom');
  await page.locator('#fit').click();await page.screenshot({path:`${out}/tangkai-${width}.png`,fullPage:true});if(width===390){await page.locator('#read-size').click();await page.locator('#viewport').screenshot({path:`${out}/tangkai-reading-size.png`});await page.locator('#branch').selectOption('making');await page.locator('#viewport').screenshot({path:`${out}/tangkai-branch.png`})}
+ // The wheel, the zoom keys, a branch card and a refused right-click: paths the page offers that
+ // this test had never touched.
+ await page.locator('#viewport').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.mouse.move(cx,cy);await page.mouse.wheel(0,-120);assert.ok((await state()).scale>initial.scale,'the wheel zooms');
+ await page.locator('#fit').click();await page.locator('#viewport').focus();
+ await page.keyboard.press('Equal');assert.ok((await state()).scale>initial.scale,'= zooms in');
+ await page.keyboard.press('-');assert.ok(Math.abs((await state()).scale-initial.scale)<.01,'- zooms back out');
+ await page.keyboard.press('0');assert.ok(Math.abs((await state()).scale-initial.scale)<.001,'0 fits everything');
+ await page.locator('#branch-cards .branch-card').first().click();assert.ok((await state()).scale>initial.scale,'a branch card focuses its area');
+ await page.locator('#fit').click();
+ // A reader who asked their system for less motion gets the instant scroll, not the smooth one.
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('#branch-cards .branch-card').last().click();assert.ok((await state()).scale>initial.scale,'a branch card focuses its area with reduced motion');
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('#fit').click();
+ const beforeRight=await state();await page.mouse.move(cx,cy);await page.mouse.down({button:'right'});await page.mouse.up({button:'right'});assert.equal((await state()).x,beforeRight.x,'a right-click starts no pan');
  await page.locator('summary').click();assert.ok(await page.getByRole('heading',{name:'◈ Making by hand'}).isVisible());assert.deepEqual(errors,[]);console.log(`PASS ${width}px: 59 cards, 58 edges, no overlap/overflow, zoom/pan/keyboard/fit/branch/pinch/text outline`);await collectCoverage(page);await page.close();
  }}finally{writeCoverage();await browser.close();server?.close()}})().catch(e=>{console.error(e);server?.close();process.exitCode=1});
