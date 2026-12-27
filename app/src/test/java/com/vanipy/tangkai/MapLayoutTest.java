@@ -100,6 +100,19 @@ public final class MapLayoutTest {
         assertNoOverlap(layout);
     }
 
+    @Test public void aMapFiveLevelsDeepLaysOutOnTheOutermostRing() {
+        MapLayout layout = MapLayout.compute(Payload.parse("{\"map\":{\"key\":\"root\",\"name\":\"Root\","
+                + "\"children\":[{\"name\":\"Area\",\"children\":[{\"name\":\"Thread\","
+                + "\"children\":[{\"name\":\"Piece\",\"children\":[{\"name\":\"Deeper\"}]}]}]}]}}").map, SHAPER);
+
+        assertEquals(5, layout.items.size());
+        MapLayout.Item deeper = layout.items.get(4);
+        assertEquals(4, deeper.depth);
+        assertEquals("Deeper", deeper.node.name);
+        assertEquals("the fourth ring, unstaggered at index 0", 1460f,
+                (float) Math.hypot(deeper.x, deeper.y), 0.1f);
+    }
+
     private static void assertNoOverlap(MapLayout layout) {
         for (int i = 0; i < layout.items.size(); i++) {
             for (int j = i + 1; j < layout.items.size(); j++) {

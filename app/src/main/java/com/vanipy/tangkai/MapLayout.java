@@ -117,7 +117,8 @@ public final class MapLayout {
     }
 
     private static float ringFor(int depth, int index, float[] radii) {
-        return depth == 3 ? radii[3] * STAGGER[index % STAGGER.length] : radii[depth];
+        int ring = Math.min(depth, 3);
+        return ring == 3 ? radii[3] * STAGGER[index % STAGGER.length] : radii[ring];
     }
 
     private static float minAngle(Payload.Node node, float radius, Map<Payload.Node, float[]> metrics) {
