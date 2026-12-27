@@ -29,6 +29,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Which browser the figure came from, named rather than assumed. This repository installs
+      # its own Chromium through playwright, so the browser is pinned by the playwright version in
+      # package-lock.json and not by the runner image - the opposite of the repositories that drive
+      # /usr/bin/google-chrome. A different Chromium compiles the same source into a different
+      # number of ranges (denting measured 1088/2560 on Chrome 159 and 972/2394 on 158, same twelve
+      # scripts), so a figure is comparable only within one browser. Print both halves every run.
+      - name: The browser these checks will drive
+        run: |
+          echo "playwright $(npx playwright --version)"
+          node -e "const {chromium}=require('playwright');console.log('chromium', chromium.executablePath())"
       - name: The page in a real browser
         # The report goes to the repository root, not into the deployed site directory the smoke
         # test writes it beside by default.
