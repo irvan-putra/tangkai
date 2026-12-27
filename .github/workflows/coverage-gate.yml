@@ -1,0 +1,48 @@
+name: coverage gate
+
+# The coverage gate, on every push. Both halves of the app are measured in the
+# same run and checked against the same figure: the JVM tests on the runner, the
+# instrumented tests on an emulator. Nothing is excluded from the figure and
+# nothing is skipped to make it pass - a class the tests cannot reach is a class
+# to rewrite, mock or delete, not to carve out.
+#
+# The gate is at every measure covered: instructions, lines, branches and
+# methods all have to be at 100. Until the covering work lands it fails, which
+# is the honest state of a gate that exists from the day it goes on.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: JVM tests with coverage
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      - name: Instrumented tests with coverage, then the gate
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            ./gradlew :app:coverageGate --no-daemon

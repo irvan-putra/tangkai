@@ -1,4 +1,8 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'jacoco'
+}
+
 android {
     testOptions { unitTests { includeAndroidResources = true } }
     buildFeatures { buildConfig true }
@@ -10,10 +14,125 @@ android {
         targetSdk 34
         versionCode 13
         versionName '0.1.11'
+        // The emulator tests run against the same app; without this the
+        // instrumented run produces no coverage data at all.
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes {
+        debug {
+            // Both halves of the app are measured, and both are in the gate:
+            // the JVM tests cover the parsing/crypto/layout classes, the
+            // emulator tests cover the ones that only exist on a phone. No
+            // class is excluded from the figure.
+            testCoverageEnabled true
+            enableAndroidTestCoverage true
+        }
+    }
+}
+
+jacoco { toolVersion = '0.8.12' }
+
+// Every class this app ships, and nothing excluded: the phone-only ones are
+// covered by the emulator tests, so they belong in the same figure.
+def appClasses = fileTree(layout.buildDirectory.dir('intermediates/javac/debug/classes')) {
+    include 'com/vanipy/tangkai/**'
+    exclude '**/BuildConfig.class', '**/R.class', '**/R$*.class'
+}
+
+// AGP writes the unit exec under outputs/unit_test_code_coverage and the jacoco
+// plugin writes one under jacoco/; which of the two carries usable class ids has
+// moved between AGP versions, so the gate reads both. An exec whose class ids
+// match no class file contributes nothing, so reading both cannot inflate the
+// figure.
+def unitData = fileTree(layout.buildDirectory) {
+    include 'jacoco/testDebugUnitTest.exec'
+    include 'outputs/unit_test_code_coverage/**/testDebugUnitTest.exec'
+}
+def deviceData = fileTree(layout.buildDirectory.dir('outputs/code_coverage/debugAndroidTest/connected')) {
+    include '**/*.ec'
+}
+
+// The check runs as its own task and coverageGate wraps it, because Gradle
+// skips a verification with no execution data (NO-SOURCE) - a silent pass,
+// which is exactly what this gate exists to prevent.
+tasks.register('coverageVerify', JacocoCoverageVerification) {
+    dependsOn 'testDebugUnitTest'
+    classDirectories.setFrom(appClasses)
+    sourceDirectories.setFrom(files('src/main/java'))
+    executionData.setFrom(unitData + deviceData)
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    violationRules {
+        rule {
+            ['INSTRUCTION', 'LINE', 'BRANCH', 'METHOD'].each { name ->
+                limit {
+                    counter = name
+                    value = 'COVEREDRATIO'
+                    minimum = 1.0
+                }
+            }
+        }
+    }
+}
+
+tasks.register('coverageGate') {
+    dependsOn 'coverageVerify'
+    outputs.upToDateWhen { false }
+    doFirst {
+        // Without the emulator's data the figure would be the unit half only.
+        // That is the silent pass this gate exists to prevent, so it fails here
+        // rather than reporting a green tick on half the app.
+        if (!deviceData.files) {
+            throw new GradleException('coverage: no instrumented coverage; run :app:connectedDebugAndroidTest on an emulator first')
+        }
+    }
+    finalizedBy 'coverageFigure'
+}
+
+// Prints what coverageGate verified, pass or fail, so a verdict always comes
+// with a number.
+tasks.register('coverageReportAll', JacocoReport) {
+    dependsOn 'testDebugUnitTest'
+    classDirectories.setFrom(appClasses)
+    sourceDirectories.setFrom(files('src/main/java'))
+    executionData.setFrom(unitData + deviceData)
+    reports {
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/coverageReportAll/coverageReportAll.xml')
+    }
+}
+
+tasks.register('coverageFigure') {
+    dependsOn 'coverageReportAll'
+    outputs.upToDateWhen { false }
+    doLast {
+        def file = layout.buildDirectory.file('reports/jacoco/coverageReportAll/coverageReportAll.xml').get().asFile
+        if (!file.exists()) {
+            logger.lifecycle('coverage: the gate wrote no report')
+            return
+        }
+        def factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        factory.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+        def counters = factory.newDocumentBuilder().parse(file).getElementsByTagName('counter')
+        def wanted = ['INSTRUCTION', 'LINE', 'BRANCH', 'METHOD']
+        def parts = []
+        for (int i = 0; i < counters.length; i++) {
+            def el = counters.item(i)
+            if (el.parentNode.nodeName != 'report') continue
+            if (!wanted.contains(el.getAttribute('type'))) continue
+            def missed = el.getAttribute('missed') as int
+            def covered = el.getAttribute('covered') as int
+            def total = missed + covered
+            def pct = total == 0 ? 100.0 : 100.0 * covered / total
+            parts << String.format('%s %d/%d %.2f%%', el.getAttribute('type'), covered, total, pct)
+        }
+        logger.lifecycle('coverage: ' + parts.join(', '))
+    }
 }
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
+    androidTestImplementation 'androidx.test:rules:1.5.0'
 }
