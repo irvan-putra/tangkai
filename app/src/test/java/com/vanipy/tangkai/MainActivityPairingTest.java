@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.os.Looper;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.view.View;
@@ -18,6 +19,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowToast;
 
@@ -27,6 +29,16 @@ import java.util.List;
 /** The pairing screen: what an unpaired app shows, and the two things it lets you do there. */
 @RunWith(RobolectricTestRunner.class)
 public final class MainActivityPairingTest {
+
+    /**
+     * Presses a dialog button and lets the press run. AlertDialog dispatches a
+     * button press through a Handler message, so on a paused looper the listener
+     * has not run yet when performClick returns.
+     */
+    private static void press(Dialog dialog, int which) {
+        ((AlertDialog) dialog).getButton(which).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
 
     private static MainActivity launch() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
@@ -99,7 +111,7 @@ public final class MainActivityPairingTest {
         button(activity.findViewById(android.R.id.content), "New key").performClick();
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull("no confirmation dialog", dialog);
-        ((AlertDialog) dialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        press(dialog, AlertDialog.BUTTON_POSITIVE);
 
         String after = new Prefs(activity).publicKey();
         assertNotEquals("the key was not replaced", before, after);
@@ -115,7 +127,7 @@ public final class MainActivityPairingTest {
         button(activity.findViewById(android.R.id.content), "New key").performClick();
         Dialog dialog = ShadowDialog.getLatestDialog();
         assertNotNull(dialog);
-        ((AlertDialog) dialog).getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        press(dialog, AlertDialog.BUTTON_NEGATIVE);
 
         assertEquals(before, new Prefs(activity).publicKey());
     }
