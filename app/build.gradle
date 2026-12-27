@@ -107,6 +107,12 @@ tasks.register('coverageFigure') {
     // execution data (NO-SOURCE) and that is a silent pass, which is exactly what this
     // gate exists to prevent.
     doFirst {
+        // Name every exec the gate is about to measure, with its size: which file the agent
+        // writes and which one the report reads is the first thing to know when a class the
+        // tests exercise reads zero, and the log should say it without anyone re-running.
+        unitData.files.each { exec ->
+            logger.lifecycle(String.format('coverage: exec %s (%d bytes)', exec, exec.length()))
+        }
         if (unitData.files.isEmpty()) {
             throw new GradleException('coverage: no unit coverage data; the tests wrote no exec file to measure')
         }

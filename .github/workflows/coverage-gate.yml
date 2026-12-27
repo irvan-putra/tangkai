@@ -44,6 +44,19 @@ jobs:
           name: coverage-report-unit
           path: app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml
           if-no-files-found: warn
+      # The exec files themselves. The gate reads both paths below, so a report that shows a
+      # class at zero while its tests pass is not a wrong path: the data was recorded and then
+      # dropped when it was matched to a class file. Keeping the exec makes that readable
+      # instead of arguable - jacococli execinfo over it lists the class ids it actually holds.
+      - name: Upload the coverage exec files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-exec-unit
+          path: |
+            app/build/jacoco/*.exec
+            app/build/outputs/unit_test_code_coverage/**/*.exec
+          if-no-files-found: warn
       # The JUnit XML, for the same reason: when a test fails the gate never runs and the report
       # above is never written, so the only thing the log carries is the test's name. The XML has
       # the assertion message, which is what someone fixing it needs. if: always().
