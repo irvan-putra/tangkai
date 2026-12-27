@@ -4,7 +4,20 @@ plugins {
 }
 
 android {
-    testOptions { unitTests { includeAndroidResources = true } }
+    testOptions {
+        unitTests { includeAndroidResources = true }
+        // The agent skips a class it cannot find a location for, and Robolectric defines the
+        // app's own classes in its sandbox loader. That is why Prefs, MapView and the
+        // MainActivity inner classes were absent from the exec while their tests ran and
+        // passed. Taking those classes as well is what makes them measurable; jdk.internal.*
+        // is excluded because sweeping the JDK's own classes in breaks the run on 17.
+        unitTests.all { test ->
+            test.jacoco {
+                includeNoLocationClasses = true
+                excludes = ['jdk.internal.*']
+            }
+        }
+    }
     buildFeatures { buildConfig true }
     namespace 'com.vanipy.tangkai'
     compileSdk 34
