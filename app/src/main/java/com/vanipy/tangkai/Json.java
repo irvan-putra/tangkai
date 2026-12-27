@@ -86,6 +86,9 @@ public final class Json {
     }
 
     private String string() {
+        // A document that ends where a key or a value should start is truncated, not a
+        // string that is missing its quote: say so, the way the array path already does.
+        if (at >= text.length()) throw new IllegalArgumentException("unexpected end");
         if (text.charAt(at) != '"') throw new IllegalArgumentException("expected string at " + at);
         at++;
         StringBuilder out = new StringBuilder();
