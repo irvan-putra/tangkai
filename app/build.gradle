@@ -141,15 +141,29 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test:runner:1.5.2'
     androidTestImplementation 'androidx.test:rules:1.5.0'
+    androidTestImplementation 'androidx.test:core:1.5.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
 }
 
 // The instrumented half's gate. AGP writes the report itself (createDebugAndroidTestCoverageReport
 // matches the instrumented classes to their exec data, which a hand-built report cannot do), so
 // this reads that report and fails unless every measure is at 100. A run that produced no report
 // fails rather than reading as unmeasured.
+def androidTestSources = fileTree('src/androidTest') {
+    include '**/*.java', '**/*.kt'
+}
+
 tasks.register('coverageDeviceGate') {
     dependsOn 'createDebugAndroidTestCoverageReport'
     outputs.upToDateWhen { false }
+    doFirst {
+        // An emulator with no tests on it produces an empty report, and an empty report would
+        // otherwise be read as 0% coverage - a number that hides the real state, which is that
+        // nothing measured the phone half at all.
+        if (androidTestSources.isEmpty()) {
+            throw new GradleException('coverage: this repo has no instrumented tests; the classes only a phone reaches have no coverage at all, so write them before this gate can read a figure')
+        }
+    }
     doLast {
         def file = deviceReport.get().asFile
         if (!file.exists()) {
