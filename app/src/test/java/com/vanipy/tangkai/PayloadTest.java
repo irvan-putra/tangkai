@@ -69,6 +69,14 @@ public final class PayloadTest {
         assertEquals(2, ((List<?>) map.get("l")).size());
     }
 
+    @Test public void aStandNumberThatIsNotANumberReadsAsZero() {
+        Payload payload = Payload.parse("{\"map\":{\"key\":\"root\",\"name\":\"Only\"},"
+                + "\"stand\":[{\"number\":\"three\",\"name\":\"Rows\",\"detail\":\"d\",\"value\":\"v\"}]}");
+
+        assertEquals("a word where a count belongs counts nothing", 0, payload.stand.get(0).number);
+        assertEquals("Rows", payload.stand.get(0).name);
+    }
+
     private static String fixture() throws Exception {
         try (InputStream in = PayloadTest.class.getClassLoader().getResourceAsStream("payload.json")) {
             assertNotNull(in);
