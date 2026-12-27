@@ -58,9 +58,10 @@ public final class MainActivityTabsTest {
         }
     }
 
-    private static View content(MainActivity activity) {
+    /** The content area is the column's last child, and it is a ViewGroup whose children are asserted on. */
+    private static ViewGroup content(MainActivity activity) {
         ViewGroup column = (ViewGroup) tabRow(activity).getParent();
-        return column.getChildAt(column.getChildCount() - 1);
+        return (ViewGroup) column.getChildAt(column.getChildCount() - 1);
     }
 
     private static List<TextView> tabButtons(MainActivity activity) {
