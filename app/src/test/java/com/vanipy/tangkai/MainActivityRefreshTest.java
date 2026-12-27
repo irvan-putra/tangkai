@@ -115,11 +115,16 @@ public final class MainActivityRefreshTest {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
+    /**
+     * The content screen's control is labelled "Refresh"; "Check now" is the pairing
+     * screen's label for the same action. These tests drive the content screen, so
+     * they press the content screen's button.
+     */
     private static void checkNow(MainActivity activity) {
         collectButtons(activity.findViewById(android.R.id.content)).stream()
-                .filter(text -> "Check now".contentEquals(text.getText()))
+                .filter(text -> "Refresh".contentEquals(text.getText()))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("no Check now button: " + shown(activity.findViewById(android.R.id.content))))
+                .orElseThrow(() -> new AssertionError("no Refresh button: " + shown(activity.findViewById(android.R.id.content))))
                 .performClick();
     }
 
