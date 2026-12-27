@@ -66,6 +66,23 @@ public final class OutlineTest {
         assertTrue(texts(rows, Outline.AREA).isEmpty());
     }
 
+    @Test public void anAreaWithNoEmojiAndNoStatusIsJustItsName() {
+        List<Outline.Row> rows = Outline.rows(Payload.parse("{\"map\":{\"key\":\"root\",\"name\":\"Root\","
+                + "\"children\":[{\"name\":\"Plain\",\"status\":\"\",\"children\":[]}]}}"));
+
+        assertEquals("Plain", texts(rows, Outline.AREA_LINK).get(0));
+        assertEquals("Plain", texts(rows, Outline.AREA).get(0));
+        assertTrue("an empty status adds no note", texts(rows, Outline.AREA_NOTE).isEmpty());
+    }
+
+    @Test public void aPieceWithNoStatusIsJustItsName() {
+        List<Outline.Row> rows = Outline.rows(Payload.parse("{\"map\":{\"key\":\"root\",\"name\":\"Root\","
+                + "\"children\":[{\"name\":\"Area\",\"children\":[{\"name\":\"Thread\","
+                + "\"children\":[{\"name\":\"Piece\",\"status\":\"\"}]}]}]}}"));
+
+        assertEquals("Piece", texts(rows, Outline.PIECE).get(0));
+    }
+
     private static int kind(List<Outline.Row> rows, int kind) {
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).kind == kind) return i;
         return -1;

@@ -75,14 +75,14 @@ public final class Outline {
     }
 
     private static String icon(Payload.Node area) {
-        return area.emoji == null || area.emoji.isEmpty() ? "" : area.emoji + " ";
+        return area.emoji.isEmpty() ? "" : area.emoji + " ";
     }
 
     private static String note(String name, String rest) {
-        return rest == null || rest.isEmpty() ? name : name + ": " + rest;
+        return rest.isEmpty() ? name : name + ": " + rest;
     }
 
     private static void add(List<Row> rows, int kind, int area, String text) {
-        if (text != null && !text.isEmpty()) rows.add(new Row(kind, area, text));
+        if (!text.isEmpty()) rows.add(new Row(kind, area, text));
     }
 }
