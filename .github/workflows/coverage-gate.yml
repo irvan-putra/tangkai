@@ -19,7 +19,24 @@ permissions:
   contents: read
 
 jobs:
-  coverage:
+  # The unit half: the jacoco plugin's agent on the test task, verified over every class the
+  # app ships. This is the half that runs anywhere, so it runs first.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Coverage gate, unit half
+        run: ./gradlew :app:coverageGate --no-daemon
+
+  # The instrumented half: the same gate over the classes only a phone reaches. AGP instruments
+  # the debug APK for this run, which is why it is a separate invocation with -PdeviceCoverage.
+  instrumented:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -35,8 +52,6 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: JVM tests with coverage
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
       - name: Instrumented tests with coverage, then the gate
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -44,5 +59,5 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon
-            ./gradlew :app:coverageGate --no-daemon
+            ./gradlew -PdeviceCoverage :app:connectedDebugAndroidTest --no-daemon
+            ./gradlew -PdeviceCoverage :app:coverageDeviceGate --no-daemon
