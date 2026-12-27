@@ -31,6 +31,9 @@ public final class MainActivityLayoutTest {
 
     private static MainActivity withContent() {
         MainActivity first = Robolectric.buildActivity(MainActivity.class).setup().get();
+        // A feed address that refuses at once: this test is about layout, and the
+        // screen it builds would otherwise fetch from the real default address.
+        new Prefs(first).setFeedUrl("http://127.0.0.1:1/feed");
         new Prefs(first).setCache(
                 "{\"generated\":\"2026-12-27\","
                         + "\"header\":{\"title\":\"A map\",\"fact\":\"21 Dec 2026\",\"intro\":\"Five areas\"},"

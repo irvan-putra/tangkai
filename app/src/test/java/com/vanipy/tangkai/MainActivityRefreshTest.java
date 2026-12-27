@@ -46,10 +46,11 @@ import javax.crypto.spec.SecretKeySpec;
 public final class MainActivityRefreshTest {
 
     private MockWebServer server;
+    private KeyPair keys;
     private String okBody;
 
     @Before public void serve() throws Exception {
-        KeyPair keys = Crypto.generate();
+        keys = Crypto.generate();
         okBody = FeedSync.PREFIX + seal(keys, payload());
         // Sealed here, not in the dispatcher: sealing throws, and dispatch cannot.
         String unreadable = FeedSync.PREFIX + notJson(keys);
@@ -101,8 +102,17 @@ public final class MainActivityRefreshTest {
         }
     }
 
-    private static void pointAt(MainActivity activity, String url) {
-        new Prefs(activity).setFeedUrl(url);
+    /**
+     * The app pairs itself on first launch with a key of its own, so a payload
+     * sealed to the test's key would never open. This gives the app the test's
+     * keypair and the server's address before the activity that fetches starts.
+     */
+    private MainActivity prepared(String path) {
+        MainActivity first = Robolectric.buildActivity(MainActivity.class).setup().get();
+        Prefs prefs = new Prefs(first);
+        prefs.pair(keys);
+        prefs.setFeedUrl(server.url(path).toString());
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
     private static void checkNow(MainActivity activity) {
@@ -128,9 +138,8 @@ public final class MainActivityRefreshTest {
     }
 
     @Test public void aFeedThatOpensIsCachedAndTheStatusSaysWhen() throws Exception {
-        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity = prepared("/ok");
         Prefs prefs = new Prefs(activity);
-        pointAt(activity, server.url("/ok").toString());
 
         checkNow(activity);
         settled(prefs);
@@ -143,10 +152,13 @@ public final class MainActivityRefreshTest {
     }
 
     @Test public void anHttpErrorIsReportedAndTheOldCopyStays() throws Exception {
+        MainActivity first = Robolectric.buildActivity(MainActivity.class).setup().get();
+        Prefs seeded = new Prefs(first);
+        seeded.pair(keys);
+        seeded.setCache("{\"title\":\"The old map\"}");
+        seeded.setFeedUrl(server.url("/missing").toString());
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         Prefs prefs = new Prefs(activity);
-        prefs.setCache("{\"title\":\"The old map\"}");
-        pointAt(activity, server.url("/missing").toString());
 
         checkNow(activity);
         settled(prefs);
@@ -156,9 +168,8 @@ public final class MainActivityRefreshTest {
     }
 
     @Test public void aPayloadThatOpensButIsNotReadableSaysSo() throws Exception {
-        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity = prepared("/unreadable");
         Prefs prefs = new Prefs(activity);
-        pointAt(activity, server.url("/unreadable").toString());
 
         checkNow(activity);
         settled(prefs);
