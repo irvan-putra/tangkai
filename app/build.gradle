@@ -84,9 +84,6 @@ def unitData = fileTree(layout.buildDirectory) {
     include 'jacoco/testDebugUnitTest.exec'
     include 'outputs/unit_test_code_coverage/**/testDebugUnitTest.exec'
 }
-def deviceData = fileTree(layout.buildDirectory.dir('outputs/code_coverage/debugAndroidTest/connected')) {
-    include '**/*.ec'
-}
 def deviceReport = layout.buildDirectory.file('reports/coverage/androidTest/debug/connected/report.xml')
 
 // The check runs as its own task and coverageGate wraps it, because Gradle
@@ -96,7 +93,10 @@ tasks.register('coverageVerify', JacocoCoverageVerification) {
     dependsOn 'testDebugUnitTest'
     classDirectories.setFrom(appClasses)
     sourceDirectories.setFrom(files('src/main/java'))
-    executionData.setFrom(unitData + deviceData)
+    // The unit half measures the unit suite. The device execs are the instrumented
+    // gate's to measure: a figure that borrows another suite's tests reads better
+    // than it is, which is the number this gate exists to avoid.
+    executionData.setFrom(unitData)
     outputs.upToDateWhen { false }
     outputs.cacheIf { false }
     violationRules {
@@ -125,7 +125,9 @@ tasks.register('coverageReportAll', JacocoReport) {
     dependsOn 'testDebugUnitTest'
     classDirectories.setFrom(appClasses)
     sourceDirectories.setFrom(files('src/main/java'))
-    executionData.setFrom(unitData + deviceData)
+    // The printed figure and the check read the same data, so both are the unit
+    // suite's own work: the report must not print a number the gate did not verify.
+    executionData.setFrom(unitData)
     reports {
         xml.required = true
         xml.outputLocation = layout.buildDirectory.file('reports/jacoco/coverageReportAll/coverageReportAll.xml')
