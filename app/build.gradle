@@ -191,6 +191,9 @@ dependencies {
     androidTestImplementation 'androidx.test:rules:1.5.0'
     androidTestImplementation 'androidx.test:core:1.5.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    // Test-only: the two dialogs are the app's own AlertDialogs, so reaching their buttons means
+    // driving the dialog's window, which is what Espresso is for. Nothing here ships in the app.
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }
 
 // The instrumented half's gate. AGP writes the report itself (createDebugAndroidTestCoverageReport
