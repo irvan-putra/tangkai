@@ -163,27 +163,32 @@ public final class DocumentInstrumentedTest {
     @Test
     public void theMapDrawsTheDocumentItIsGiven() {
         Payload payload = Payload.parse(DOCUMENT);
-        MapView map = new MapView(context());
-        map.setPayload(payload);
-        final MapLayout.Item[] tapped = new MapLayout.Item[1];
-        map.setListener(item -> tapped[0] = item);
-        int width = android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY);
-        int height = android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY);
-        map.measure(width, height);
-        map.layout(0, 0, 600, 900);
-        Bitmap sheet = Bitmap.createBitmap(600, 900, Bitmap.Config.ARGB_8888);
-        map.draw(new Canvas(sheet));
-        assertTrue("the map drew nothing at all", sheet.getPixel(300, 450) != 0);
-        assertFalse("the map wrapped a line into no words", map.wrapText("one two three", 60f, true).isEmpty());
-        map.fitAll();
-        map.focusArea(0);
-        long down = android.os.SystemClock.uptimeMillis();
-        MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 300f, 450f, 0);
-        MotionEvent lift = MotionEvent.obtain(down, down + 40, MotionEvent.ACTION_UP, 300f, 450f, 0);
-        map.onTouchEvent(press);
-        map.onTouchEvent(lift);
-        press.recycle();
-        lift.recycle();
+        // A View builds a GestureDetector, which needs a Looper: on the instrumentation thread
+        // there is none, so the map is made and driven where the app makes it.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            MapView map = new MapView(context());
+            map.setPayload(payload);
+            final MapLayout.Item[] tapped = new MapLayout.Item[1];
+            map.setListener(item -> tapped[0] = item);
+            int width = android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY);
+            int height = android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY);
+            map.measure(width, height);
+            map.layout(0, 0, 600, 900);
+            Bitmap sheet = Bitmap.createBitmap(600, 900, Bitmap.Config.ARGB_8888);
+            map.draw(new Canvas(sheet));
+            assertTrue("the map drew nothing at all", sheet.getPixel(300, 450) != 0);
+            assertFalse("the map wrapped a line into no words",
+                    map.wrapText("one two three", 60f, true).isEmpty());
+            map.fitAll();
+            map.focusArea(0);
+            long down = android.os.SystemClock.uptimeMillis();
+            MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 300f, 450f, 0);
+            MotionEvent lift = MotionEvent.obtain(down, down + 40, MotionEvent.ACTION_UP, 300f, 450f, 0);
+            map.onTouchEvent(press);
+            map.onTouchEvent(lift);
+            press.recycle();
+            lift.recycle();
+        });
     }
 
     @Test
