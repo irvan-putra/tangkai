@@ -56,6 +56,12 @@ COPY = [
 TEXT_SUFFIXES = {".java", ".gradle", ".xml", ".py", ".cjs", ".js", ".md", ".yml", ".yaml", ".json", ".txt", ".properties"}
 
 OLD_PACKAGE = "com.vanipy.tangkai"
+# The package is named in three shapes in this repository, and a rewrite that knows one of them
+# leaves the other two behind: the dotted package, the slash form in app/build.gradle's appClasses
+# fileTree, and the bare root in a comment. A scaffolded app whose appClasses matches no class file
+# measures nothing, and an empty class set reads as a pass, so all three are rewritten.
+OLD_PACKAGE_PATH = OLD_PACKAGE.replace(".", "/")
+OLD_PACKAGE_ROOT = ".".join(OLD_PACKAGE.split(".")[:2])
 OLD_SLUG = "tangkai"
 OLD_FEED = "https://vanipy.com/tangkai/feed/index.txt"
 OLD_PAGE_DIR = "pages-base"
@@ -276,6 +282,8 @@ def rewrite(path, package, label, feed, name):
     original = text
     text = text.replace(OLD_FEED, feed)
     text = text.replace(OLD_PACKAGE, package)
+    text = text.replace(OLD_PACKAGE_PATH, package.replace(".", "/"))
+    text = text.replace(OLD_PACKAGE_ROOT, ".".join(package.split(".")[:2]))
     text = text.replace(OLD_PAGE_DIR, "site")
     text = text.replace(OLD_SLUG, label)
     text = text.replace("TANGKAI", label.upper())

@@ -48,6 +48,17 @@ class ScaffoldTest(unittest.TestCase):
             self.assertNotIn("vanipy.com", text, path)
             self.assertIsNone(re.search(r"\btangkai\b", text, re.IGNORECASE), path)
 
+    def test_the_generated_app_measures_its_own_classes(self):
+        """The coverage gate reads appClasses, so the fileTree has to name the new package.
+
+        A path left over from the app this scaffold came from matches no class file, and an empty
+        class set is the shape that reads as a pass rather than as a failure.
+        """
+        self.scaffold()
+        gradle = (self.out / "app/build.gradle").read_text(encoding="utf-8")
+        self.assertIn("include 'com/example/notes/**'", gradle)
+        self.assertTrue((self.out / "app/src/main/java/com/example/notes").is_dir())
+
     def test_address_label_and_versions_are_the_new_ones(self):
         self.scaffold()
         reader = (self.out / "app/src/main/java/com/example/notes/FeedSync.java").read_text(encoding="utf-8")
