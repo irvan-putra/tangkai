@@ -35,6 +35,24 @@ consistency on the pushed tree). `release.yml` is manual. The browser smoke test
 Chromium check: it does not establish behaviour on a real phone or in every mobile browser, and
 neither does the JVM suite.
 
+## A workflow step that needs a shell
+
+The emulator action (`reactivecircus/android-emulator-runner`) does not run its `script:` input as
+one shell script. It runs each line as its own `sh -c`, one `[command]/usr/bin/sh -c ...` line per
+command in the log, so nothing survives from one line to the next: a variable set on line 1 is
+empty on line 2, and a `for` loop written across lines reaches a shell that never saw its `do`.
+
+Run 52510517029 is what that looks like. The connected tests finished `BUILD SUCCESSFUL in 1m 42s`
+and the step then died with `/usr/bin/sh: 1: Syntax error: end of file unexpected` and exit 2,
+because the loop's continuation line was handed to a fresh shell.
+
+So a step that needs a loop, a variable or a conditional calls a script in `ci/` on a single line,
+and the script does the work. `ci/device-tests-and-gate.sh` is the pattern: the workflow runs
+`sh ci/device-tests-and-gate.sh`, and the script runs the connected tests, counts the tests that
+started against the tests the JUnit XML records, and only then calls the coverage gate. Keeping the
+logic in a file also means it can be tested against a stub `gradlew` with fixtures, which is how
+the four cases behind it were checked.
+
 ## The payload
 
 `pages-base/feed/index.txt` is written only by `tools/publish_payload.py`, which refuses anything
