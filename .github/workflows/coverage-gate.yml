@@ -93,37 +93,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            # A device that dies partway leaves a partial report, and the gate behind this then
-            # reads a fragment honestly: 14 of 22 tests completed is a real figure over two
-            # thirds of the suite. So the run stops here, saying what happened, before the gate
-            # can turn a fragment into a percentage. started is the largest "Starting N tests on
-            # <device>" the connected task printed; completed is what the JUnit XMLs record.
-            gradle_status=0
-            ./gradlew -PdeviceCoverage :app:connectedDebugAndroidTest --no-daemon > connected.log 2>&1 || gradle_status=$?
-            cat connected.log
-            started=$(grep -oE 'Starting [0-9]+ tests on' connected.log | grep -oE '[0-9]+' | sort -n | tail -1)
-            completed=0
-            found=0
-            for f in app/build/outputs/androidTest-results/connected/debug/*.xml \
-                     app/build/outputs/androidTest-results/connected/*.xml; do
-              [ -e "$f" ] || continue
-              found=$((found + 1))
-              n=$(sed -n 's/.*<testsuite[^>]*tests="\([0-9]*\)".*/\1/p' "$f" | head -1)
-              completed=$((completed + ${n:-0}))
-            done
-            if [ -n "$started" ] && [ "$found" -eq 0 ]; then
-              echo "::error::the run cannot be counted: the connected task started $started tests and no JUnit XML was found under app/build/outputs/androidTest-results/connected, so the device may have died and the coverage figure would measure a fragment"
-              exit 1
-            fi
-            if [ -n "$started" ] && [ "$completed" -lt "$started" ]; then
-              echo "::error::the device died during the run: $completed of $started tests completed, so the coverage figure would measure a fragment rather than the suite"
-              exit 1
-            fi
-            if [ "$gradle_status" -ne 0 ]; then
-              echo "::error::the connected tests failed with status $gradle_status; every test that started also finished, so this is the suite failing rather than the device"
-              exit "$gradle_status"
-            fi
-            ./gradlew -PdeviceCoverage :app:coverageDeviceGate --no-daemon
+            # One line on purpose: this action runs each line of the block as its own
+            # `sh -c`, so the counting and the gate live in ci/device-tests-and-gate.sh
+            # where a loop and a variable survive. The script says why it exists.
+            sh ci/device-tests-and-gate.sh
 
       # Same report, instrumented side: the XML the device gate reads, plus the merged
       # figure when a run also produced one. if: always(), for the same reason.
