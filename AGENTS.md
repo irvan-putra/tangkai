@@ -35,6 +35,17 @@ consistency on the pushed tree). `release.yml` is manual. The browser smoke test
 Chromium check: it does not establish behaviour on a real phone or in every mobile browser, and
 neither does the JVM suite.
 
+## Measuring the unit half somewhere other than CI
+
+The gate is `./gradlew :app:coverageGate`; it prints the figure and fails below 100 on all four
+measures. It needs JDK 17 and Android SDK 34, which the Gradle build will not download for you.
+
+Keep `GRADLE_USER_HOME` on local disk (the default under your home, or `/tmp`). Pointing it at a
+network or object-store mount looks fine and then hangs for minutes with no output after "Daemon
+will be stopped at the end of the build", which reads like a broken build and is not one. Nothing
+else about the invocation matters: `--no-daemon -Dorg.gradle.jvmargs=-Xmx700m` is enough on a
+one-core box.
+
 ## A workflow step that needs a shell
 
 The emulator action (`reactivecircus/android-emulator-runner`) does not run its `script:` input as
