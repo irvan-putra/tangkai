@@ -23,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+
 import java.security.KeyPair;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -33,7 +34,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /** Pair once, then read the map and the notes. The last copy stays on the phone. */
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final int INK = 0xFF302B2A;
     private static final int MUTED = 0xFF6B6460;
     private static final int ACCENT = 0xFF4F9181;
@@ -76,11 +77,20 @@ public final class MainActivity extends Activity {
 
     // ---------- pairing ----------
 
+    /**
+     * The key this app pairs with. Key generation is the one step here that can fail for a reason
+     * outside the app (no entropy, a broken provider), and a test cannot make Crypto.generate fail,
+     * so the call sits behind this method and a test overrides it to fail.
+     */
+    KeyPair newKey() throws Exception {
+        return Crypto.generate();
+    }
+
     private void showPairing() {
         pairingShown = true;
         if (!prefs.isPaired()) {
             try {
-                prefs.pair(Crypto.generate());
+                prefs.pair(newKey());
             } catch (Exception error) {
                 Toast.makeText(this, "Could not make a key: " + error.getMessage(), Toast.LENGTH_LONG).show();
             }
@@ -127,7 +137,6 @@ public final class MainActivity extends Activity {
 
     /** Back to the tab that was showing, from the pairing screen. */
     private void leavePairing() {
-        if (!prefs.isPaired()) return;
         showContent();
         refresh();
     }
@@ -144,16 +153,19 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setMessage("A new key replaces the old one. The last copy on the phone is cleared, and nothing opens until your assistant publishes to the new key.")
                 .setNegativeButton("Keep", null)
-                .setPositiveButton("New key", (dialog, which) -> {
-                    try {
-                        prefs.pair(Crypto.generate());
-                        payload = null;
-                        showPairing();
-                    } catch (Exception error) {
-                        Toast.makeText(this, "Could not make a key: " + error.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                })
+                .setPositiveButton("New key", (dialog, which) -> applyNewKey())
                 .show();
+    }
+
+    /** What "New key" does once it is confirmed: pair with a fresh key, or say why it could not. */
+    void applyNewKey() {
+        try {
+            prefs.pair(newKey());
+            payload = null;
+            showPairing();
+        } catch (Exception error) {
+            Toast.makeText(this, "Could not make a key: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void askFeedUrl() {
@@ -225,12 +237,13 @@ public final class MainActivity extends Activity {
         bar.addView(headerButton("Pairing", this::showPairing));
         column.addView(bar);
 
+        content = new FrameLayout(this);
         TabRow tabRow = new TabRow(this);
         tabRow.setPadding(dp(12), 0, dp(12), dp(4));
         tabs = row();
-        tabs.addView(tabButton("Map", 0));
-        tabs.addView(tabButton("Text", 1));
-        tabs.addView(tabButton("Notes", 2));
+        tabs.addView(tabButton("Map", 0, content));
+        tabs.addView(tabButton("Text", 1, content));
+        tabs.addView(tabButton("Notes", 2, content));
         tabRow.addView(tabs);
         // The time sits at the right end of the tab row, level with Map, Text and Notes. When the
         // text size leaves no room for it there, it takes a line of its own underneath.
@@ -238,12 +251,11 @@ public final class MainActivity extends Activity {
         tabRow.addView(metaTime);
         column.addView(tabRow);
 
-        content = new FrameLayout(this);
         column.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         root.removeAllViews();
         root.addView(column);
-        render();
+        render(content);
     }
 
     /** Measures a view at the size its own content asks for. */
@@ -255,7 +267,8 @@ public final class MainActivity extends Activity {
     /**
      * The tab row. The tabs sit at the left and the update time at the right end while the two fit
      * on one line. When the text size leaves no room, the time moves to a line of its own underneath,
-     * right-aligned, rather than being cut. The tabs themselves wrap if they must.
+     * right-aligned, rather than being cut. The tabs are one container child, measured to the width
+     * the row was given, so there is nothing in this row to wrap: only the time can move.
      */
     private final class TabRow extends ViewGroup {
         private static final int GAP_DP = 6;
@@ -277,7 +290,7 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < count - 1; i++) tabs += getChildAt(i).getMeasuredWidth();
             View time = getChildAt(count - 1);
             timeBelow = tabs + dp(GAP_DP) + time.getMeasuredWidth() > inner;
-            int height = tabsHeight(inner) + (timeBelow ? time.getMeasuredHeight() : 0);
+            int height = tabsHeight() + (timeBelow ? time.getMeasuredHeight() : 0);
             setMeasuredDimension(MeasureSpec.getSize(widthSpec),
                     height + getPaddingTop() + getPaddingBottom());
         }
@@ -291,15 +304,9 @@ public final class MainActivity extends Activity {
             int count = getChildCount();
             for (int i = 0; i < count - 1; i++) {
                 View tab = getChildAt(i);
-                int width = tab.getMeasuredWidth();
-                if (x > start && x + width > end) {
-                    y += line;
-                    x = start;
-                    line = 0;
-                }
-                tab.layout(x, y, x + width, y + tab.getMeasuredHeight());
+                tab.layout(x, y, x + tab.getMeasuredWidth(), y + tab.getMeasuredHeight());
                 line = Math.max(line, tab.getMeasuredHeight());
-                x += width;
+                x += tab.getMeasuredWidth();
             }
             View time = getChildAt(count - 1);
             int timeTop = timeBelow ? y + line : y + (line - time.getMeasuredHeight()) / 2;
@@ -307,23 +314,13 @@ public final class MainActivity extends Activity {
                     end, timeTop + time.getMeasuredHeight());
         }
 
-        /** The height the tabs take once they wrap onto as many lines as they need. */
-        private int tabsHeight(int inner) {
+        /** The height of the tabs: the tallest child this row holds besides the time. */
+        private int tabsHeight() {
             int height = 0;
-            int x = 0;
-            int line = 0;
             for (int i = 0; i < getChildCount() - 1; i++) {
-                View tab = getChildAt(i);
-                int width = tab.getMeasuredWidth();
-                if (x > 0 && x + width > inner) {
-                    height += line;
-                    x = 0;
-                    line = 0;
-                }
-                x += width;
-                line = Math.max(line, tab.getMeasuredHeight());
+                height = Math.max(height, getChildAt(i).getMeasuredHeight());
             }
-            return height + line;
+            return height;
         }
     }
 
@@ -457,7 +454,7 @@ public final class MainActivity extends Activity {
 
     /** The time of the last refresh, or what the last fetch said when it has something to report. */
     private String timeOrStatus() {
-        String status = prefs.status() == null ? "" : prefs.status().trim();
+        String status = prefs.status().trim();
         if (!status.isEmpty() && !status.startsWith("Updated")) return status;
         long at = prefs.fetchedAt();
         return at <= 0 ? "" : stamp(at);
@@ -476,10 +473,10 @@ public final class MainActivity extends Activity {
         return text;
     }
 
-    private View tabButton(String label, int index) {
+    private View tabButton(String label, int index, FrameLayout target) {
         return button(label, () -> {
             tab = index;
-            render();
+            render(target);
         });
     }
 
@@ -503,19 +500,19 @@ public final class MainActivity extends Activity {
                 } else {
                     prefs.setStatus(result.status);
                 }
+                // One of the two screens is always on display by the time an answer can land: the
+                // pairing screen while the app is unpaired, and the content, built before the first
+                // refresh, once it is. There is no third state to fall back to.
                 if (pairingShown) {
                     showPairing();
-                } else if (content == null) {
-                    showContent();
                 } else {
-                    render();
+                    render(content);
                 }
             });
         }).start();
     }
 
-    private void render() {
-        if (content == null) return;
+    private void render(FrameLayout target) {
         // The current tab carries the accent and an underline; the others stay at full ink so they
         // read as available rather than switched off. Nothing in this row is ever disabled. Every
         // tab keeps the same weight, so choosing another one cannot nudge the row sideways.
@@ -529,9 +526,9 @@ public final class MainActivity extends Activity {
                     : button.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
             button.setAlpha(1f);
         }
-        content.removeAllViews();
+        target.removeAllViews();
         if (payload == null) {
-            content.addView(scrollOf(body(prefs.status().isEmpty() ? "Nothing on the phone yet." : prefs.status(), 15f, MUTED)));
+            target.addView(scrollOf(body(prefs.status().isEmpty() ? "Nothing on the phone yet." : prefs.status(), 15f, MUTED)));
             updateQuietLines();
             return;
         }
@@ -546,11 +543,11 @@ public final class MainActivity extends Activity {
             if (mapView.getParent() instanceof ViewGroup) {
                 ((ViewGroup) mapView.getParent()).removeView(mapView);
             }
-            content.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            target.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else if (tab == 1) {
-            content.addView(outline());
+            target.addView(outline());
         } else {
-            content.addView(scrollOf(notes()));
+            target.addView(scrollOf(notes()));
         }
         updateQuietLines();
     }
@@ -560,7 +557,17 @@ public final class MainActivity extends Activity {
         LinearLayout column = column();
         scroll.addView(column);
         List<TextView> sections = new ArrayList<>();
-        for (int i = 0; i < payload.map.children.size(); i++) sections.add(null);
+        // The colour of an area is resolved here, from the same list the areas come from, so a
+        // colour is never looked up by an index that could name no area.
+        List<Integer> colours = new ArrayList<>();
+        for (int i = 0; i < payload.map.children.size(); i++) {
+            sections.add(null);
+            colours.add(MapView.PALETTE[i % MapView.PALETTE.length]);
+        }
+        // The index links are wired after the loop: the headings they jump to are the rows that come
+        // after them, so at the moment the link is built there is nothing to point at yet.
+        List<TextView> links = new ArrayList<>();
+        List<Integer> linkAreas = new ArrayList<>();
         for (Outline.Row row : Outline.rows(payload)) {
             switch (row.kind) {
                 case Outline.TITLE:
@@ -576,20 +583,17 @@ public final class MainActivity extends Activity {
                     column.addView(label(row.text));
                     break;
                 case Outline.AREA_LINK: {
-                    TextView link = body(row.text, 15f, areaColor(row.area));
+                    TextView link = body(row.text, 15f, colours.get(row.area));
                     link.setTypeface(Typeface.DEFAULT_BOLD);
                     link.setPadding(dp(2), dp(8), dp(2), dp(8));
-                    int area = row.area;
-                    link.setOnClickListener(v -> {
-                        TextView target = sections.get(area);
-                        if (target != null) scroll.smoothScrollTo(0, Math.max(0, target.getTop() - dp(12)));
-                    });
+                    links.add(link);
+                    linkAreas.add(row.area);
                     column.addView(link);
                     break;
                 }
                 case Outline.AREA: {
                     TextView heading = title(row.text, 21f);
-                    heading.setTextColor(areaColor(row.area));
+                    heading.setTextColor(colours.get(row.area));
                     heading.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
                     heading.setPadding(0, dp(30), 0, dp(2));
                     sections.set(row.area, heading);
@@ -623,12 +627,12 @@ public final class MainActivity extends Activity {
                     break;
             }
         }
+        for (int i = 0; i < links.size(); i++) {
+            int area = linkAreas.get(i);
+            links.get(i).setOnClickListener(v ->
+                    scroll.smoothScrollTo(0, Math.max(0, sections.get(area).getTop() - dp(12))));
+        }
         return scroll;
-    }
-
-    private int areaColor(int index) {
-        if (index < 0) return INK;
-        return MapView.PALETTE[index % MapView.PALETTE.length];
     }
 
     private View notes() {
