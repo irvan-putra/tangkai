@@ -107,6 +107,43 @@ public final class CryptoTest {
         System.arraycopy(raw, start, out, at + (32 - count), count);
     }
 
+    @Test public void aPayloadTooShortToHoldAPointIsRefused() throws Exception {
+        KeyPair pair = Crypto.generate();
+        String payload = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(new byte[65 + 12 + 15]);
+        try {
+            Crypto.decrypt(payload, pair.getPrivate());
+            fail("a payload with no room for a tag was decrypted");
+        } catch (IllegalArgumentException expected) {
+            assertTrue("the refusal should say it is short: " + expected.getMessage(),
+                    expected.getMessage().contains("short"));
+        }
+    }
+
+    @Test public void aPayloadWhoseFirstPointByteIsNotFourIsRefused() throws Exception {
+        KeyPair pair = Crypto.generate();
+        byte[] blob = new byte[65 + 12 + 16];
+        blob[0] = 2; // a compressed point where an uncompressed one is required
+        String payload = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(blob);
+        try {
+            Crypto.decrypt(payload, pair.getPrivate());
+            fail("a payload with no uncompressed point was decrypted");
+        } catch (IllegalArgumentException expected) {
+            assertTrue("the refusal should name the point: " + expected.getMessage(),
+                    expected.getMessage().contains("point"));
+        }
+    }
+
+    /**
+     * The class is a plain public helper: nothing needs an instance of it, but nothing stops one
+     * being made either, and the statics work from an instance exactly as they do from the class.
+     */
+    @Test public void anInstanceOfTheHelperBehavesLikeTheClassItself() throws Exception {
+        Crypto instance = new Crypto();
+        assertNotNull(instance);
+        assertNotNull("an instance can still generate a key", instance.generate().getPublic());
+    }
+
     private static byte[] hkdf(byte[] input, byte[] info, int length) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(new byte[32], "HmacSHA256"));
