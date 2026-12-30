@@ -22,5 +22,7 @@ public final class FeedAddressTest {
         assertFalse(MainActivity.isFeedAddress("example.com/feed/index.txt"));
         assertFalse(MainActivity.isFeedAddress("https:///feed/index.txt"));
         assertFalse(MainActivity.isFeedAddress("https://localhost/feed"));
+        assertFalse("a host that starts with a dot names no site",
+                MainActivity.isFeedAddress("https://.example.com/feed"));
     }
 }
