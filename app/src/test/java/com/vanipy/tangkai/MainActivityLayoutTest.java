@@ -114,6 +114,24 @@ public final class MainActivityLayoutTest {
         }
     }
 
+    @Test public void inBetweenTheHeaderKeepsTheCountAndTheButtonsTogether() {
+        ViewGroup bar = group(withContent(), "HeaderBar");
+        // Narrower than the whole row needs, wide enough for the count and the two buttons: the
+        // header breaks after the version and the tail stays on one line rather than splitting.
+        // The widths here are the harness's own text metrics, which are narrower than a phone's,
+        // so the band between "needs to wrap" and "the tail no longer fits" is a narrow one.
+        layOut(bar, 110);
+
+        View title = bar.getChildAt(0);
+        View count = bar.getChildAt(2);
+        View refresh = bar.getChildAt(3);
+        View pairing = bar.getChildAt(4);
+
+        assertTrue("the count stayed on the title's line", count.getTop() >= title.getBottom());
+        assertTrue("the count and the refresh button split onto two lines", sameLine(count, refresh));
+        assertTrue("the refresh and pairing buttons split onto two lines", sameLine(refresh, pairing));
+    }
+
     @Test public void withoutRoomTheHeaderBreaksAfterTheVersion() {
         ViewGroup bar = group(withContent(), "HeaderBar");
         layOut(bar, NARROW);
