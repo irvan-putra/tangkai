@@ -170,9 +170,6 @@ Ideas and open items.
   viewports, and the ranges it touches are now measured rather than guessed. What is open is the
   gate that reads the figure. Tracked as
   [issue #3](https://github.com/irvan-putra/tangkai/issues/3).
-- **Mutation testing (phase 2 of the plan).** The page scripts go under Stryker, and the app under PIT on its JVM unit tests: every push mutates only the changed lines, a weekly run reports over the whole tree, and the floor only rises. Tracked as
-  [issue #4](https://github.com/irvan-putra/tangkai/issues/4).
-- [Mutation testing: PIT on the JVM unit tests, the gate and the first measurement](https://github.com/irvan-putra/tangkai/issues/5)
 - [Three reds on tangkai: the scaffold carries the origin package, the unit half is at 82%, and the emulator never came up](https://github.com/irvan-putra/tangkai/issues/8)
 
 ## Development
