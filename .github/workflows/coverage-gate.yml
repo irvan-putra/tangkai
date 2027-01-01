@@ -37,12 +37,21 @@ jobs:
       # The ratchet holds the best this repository has recorded, so the point is written before
       # it is judged (Irvan, 31 December 2026). record-coverage.sh retries onto the remote's head
       # so two writers of the one history file cannot silently drop a point.
+      #
+      # Two calls, not one, and the same report read by both: tools/coverage_point.py returns 0
+      # after writing --totals-json, before it appends the point or opens the history, so a single
+      # call asking for both wrote the totals and no history at all - and record-coverage.sh's
+      # git add then failed on a file that was never created, which left the ratchet below with
+      # nothing to read and this job red in a way no run could clear (#16).
       - name: Record this run's point in the history
         if: always()
         run: |
           sh ci/record-coverage.sh python3 tools/coverage_point.py \
             --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
-            --history coverage-history.json --totals-json /tmp/coverage-totals.json --source-path app
+            --history coverage-history.json --source-path app
+          python3 tools/coverage_point.py \
+            --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
+            --totals-json /tmp/coverage-totals.json --source-path app
       - name: Gate coverage at the recorded best
         if: always()
         run: |
