@@ -57,6 +57,9 @@ def parse_jacoco(xml):
     return _with_percentages(out)
 
 
+SCOPE = "coverage-gate"
+
+
 def parse_lcov(text):
     def last(key):
         found = re.findall(r"^%s:(\d+)$" % key, text, re.M)
@@ -87,7 +90,7 @@ def parse_c8_final(path, exclusions_path=None):
     """The counts the gate judges, for a c8 coverage-final.json, exclusions applied."""
     gate = gate_module()
     out = _with_percentages(gate.history_counts(path, exclusions_path))
-    out["scope"] = "coverage-gate"
+    out["scope"] = SCOPE
     return out
 
 
@@ -237,6 +240,7 @@ def main(argv=None):
     )
     ap.add_argument("--totals-json", default=None,
                     help="write the four measures as percentages here, for the ratchet")
+    ap.add_argument("--scope", default=None, help="the scope these figures were measured in; default %s" % SCOPE)
     ap.add_argument("--now", default=None)
     args = ap.parse_args(argv)
 
@@ -252,17 +256,22 @@ def main(argv=None):
     else:
         print("coverage_point: name one of --jacoco, --lcov or --istanbul", file=sys.stderr)
         return 2
+    # The scope these figures were measured in, attached here rather than in each reader: only
+    # parse_c8_final set it, so a jacoco, lcov or istanbul point carried no scope and the guard
+    # below refused to record it at all. tangkai's unit half was at 100.00% and its run was red
+    # for that reason alone (#17).
+    counts["scope"] = getattr(args, "scope", None) or SCOPE
     if args.totals_json:
         written = {m: counts[m] for m in ("statements", "branches", "functions", "lines")
                    if isinstance(counts.get(m), (int, float))}
-        # The scope these figures were measured in. A floor recorded in one scope is not a verdict
-        # computed in another, and the ratchet refuses to compare them.
-        written["scope"] = "coverage-gate"
+        # A floor recorded in one scope is not a verdict computed in another, and the ratchet
+        # refuses to compare them, so the totals file names the scope too.
+        written["scope"] = counts["scope"]
         with open(args.totals_json, "w", encoding="utf-8") as handle:
             json.dump(written, handle, sort_keys=True)
             handle.write("\n")
         return 0
-    if not counts or all(v is None for k, v in counts.items() if "_" not in k):
+    if not counts or all(v is None for k, v in counts.items() if "_" not in k and k != "scope"):
         print("coverage_point: no counters found, so nothing was recorded", file=sys.stderr)
         return 1
 

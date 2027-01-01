@@ -33,6 +33,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
       - name: Coverage gate, unit half
         run: ./gradlew :app:coverageGate --no-daemon
+      - name: The recorder writes a point the ratchet can compare
+        # The guard in tools/coverage_point.py refuses a point that names no scope, which is what
+        # made a unit half at 100.00% go red: the jacoco reader never attached one (#17).
+        run: python3 -m unittest tests.test_coverage_point -v
 
       # The ratchet holds the best this repository has recorded, so the point is written before
       # it is judged (Irvan, 31 December 2026). record-coverage.sh retries onto the remote's head
