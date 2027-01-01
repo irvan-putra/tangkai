@@ -16,7 +16,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write, because the record step commits this run's point to coverage-history.json and pushes
+  # it. With contents: read the push was refused - "Permission to irvan-putra/tangkai.git denied
+  # to github-actions[bot]" - and the step failed before the ratchet could be given its totals.
+  contents: write
 
 jobs:
   # The unit half: the jacoco plugin's agent on the test task, verified over every class the
