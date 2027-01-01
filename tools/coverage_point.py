@@ -253,9 +253,13 @@ def main(argv=None):
         print("coverage_point: name one of --jacoco, --lcov or --istanbul", file=sys.stderr)
         return 2
     if args.totals_json:
+        written = {m: counts[m] for m in ("statements", "branches", "functions", "lines")
+                   if isinstance(counts.get(m), (int, float))}
+        # The scope these figures were measured in. A floor recorded in one scope is not a verdict
+        # computed in another, and the ratchet refuses to compare them.
+        written["scope"] = "coverage-gate"
         with open(args.totals_json, "w", encoding="utf-8") as handle:
-            json.dump({m: counts[m] for m in ("statements", "branches", "functions", "lines")
-                       if isinstance(counts.get(m), (int, float))}, handle, sort_keys=True)
+            json.dump(written, handle, sort_keys=True)
             handle.write("\n")
         return 0
     if not counts or all(v is None for k, v in counts.items() if "_" not in k):
