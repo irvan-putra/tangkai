@@ -99,13 +99,18 @@ tasks.register('coverageVerify', JacocoCoverageVerification) {
     executionData.setFrom(unitData)
     outputs.upToDateWhen { false }
     outputs.cacheIf { false }
+    // The verification no longer fails on its own: the gate is the ratchet in
+    // .github/workflows/coverage-gate.yml, which holds every measure to the best this
+    // repository has already recorded (Irvan, 31 December 2026). 100 stays the goal on the
+    // coverage page, not a failing gate. A step after each ratchet fails the job when the
+    // ratchet's marker is missing, so a skipped gate cannot look green.
     violationRules {
         rule {
             ['INSTRUCTION', 'LINE', 'BRANCH', 'METHOD'].each { name ->
                 limit {
                     counter = name
                     value = 'COVEREDRATIO'
-                    minimum = 1.0
+                    minimum = 0.0
                 }
             }
         }

@@ -34,6 +34,28 @@ jobs:
       - name: Coverage gate, unit half
         run: ./gradlew :app:coverageGate --no-daemon
 
+      # The ratchet holds the best this repository has recorded, so the point is written before
+      # it is judged (Irvan, 31 December 2026). record-coverage.sh retries onto the remote's head
+      # so two writers of the one history file cannot silently drop a point.
+      - name: Record this run's point in the history
+        if: always()
+        run: |
+          sh ci/record-coverage.sh python3 tools/coverage_point.py \
+            --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
+            --history coverage-history.json --totals-json /tmp/coverage-totals.json --source-path app
+      - name: Gate coverage at the recorded best
+        if: always()
+        run: |
+          python3 ci/coverage_ratchet.py --totals /tmp/coverage-totals.json \
+            --history coverage-history.json --marker coverage-ratchet.ok
+      # The verification above no longer fails on its own, so nothing else would notice a gate
+      # step that was skipped or that never ran. The marker is written only by a passing ratchet.
+      - name: The ratchet actually ran
+        if: always()
+        run: |
+          test -f coverage-ratchet.ok || {
+            echo "the coverage ratchet did not run or did not pass, so this job is red"; exit 1; }
+
       # The gate already writes this report; publishing it is what lets anyone read the
       # per-class detail behind the four totals. if: always() so a failing gate still
       # hands over the report that explains the failure.
@@ -98,6 +120,21 @@ jobs:
             # where a loop and a variable survive. The script says why it exists.
             sh ci/device-tests-and-gate.sh
 
+      # The device half measures the same classes as the unit half, so it is judged against the
+      # same recorded best. It writes no point of its own: one run, one point.
+      - name: Gate coverage at the recorded best
+        if: always()
+        run: |
+          python3 tools/coverage_point.py \
+            --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
+            --totals-json /tmp/coverage-totals-instrumented.json --source-path app
+          python3 ci/coverage_ratchet.py --totals /tmp/coverage-totals-instrumented.json \
+            --history coverage-history.json --marker coverage-ratchet-instrumented.ok
+      - name: The ratchet actually ran
+        if: always()
+        run: |
+          test -f coverage-ratchet-instrumented.ok || {
+            echo "the coverage ratchet did not run or did not pass, so this job is red"; exit 1; }
       # Same report, instrumented side: the XML the device gate reads, plus the merged
       # figure when a run also produced one. if: always(), for the same reason.
       - name: Upload the coverage report
