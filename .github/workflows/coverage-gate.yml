@@ -21,6 +21,11 @@ permissions:
   # to github-actions[bot]" - and the step failed before the ratchet could be given its totals.
   contents: write
 
+env:
+  # The one ratchet, fetched from patuh at this commit instead of carried in the tree. Moving it is a
+  # bump of this line, in the same run of patuh's tools/bump_pins.py that moves the guard pins, and
+  # patuh's tools/ratchet_dry_run.py replays the new file against every repository's history first.
+  RATCHET_REF: 02c2d5a0521e7996aae63665cefedbc600a4af7f
 jobs:
   # The unit half: the jacoco plugin's agent on the test task, verified over every class the
   # app ships. This is the half that runs anywhere, so it runs first.
@@ -59,11 +64,16 @@ jobs:
           python3 tools/coverage_point.py \
             --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
             --totals-json /tmp/coverage-totals.json --source-path app
+      - name: Fetch the ratchet
+        # The file this job is judged by, from patuh at RATCHET_REF. It prints the sha it fetched.
+        if: always()
+        run: sh ci/fetch-ratchet.sh
+
       - name: Gate coverage at the recorded best
         if: always()
         run: |
-          python3 ci/coverage_ratchet.py --totals /tmp/coverage-totals.json \
-            --history coverage-history.json --marker coverage-ratchet.ok
+          python3 "$RUNNER_TEMP/coverage_ratchet.py" --totals /tmp/coverage-totals.json \
+            --history coverage-history.json --marker coverage-ratchet.ok --slice total
       # The verification above no longer fails on its own, so nothing else would notice a gate
       # step that was skipped or that never ran. The marker is written only by a passing ratchet.
       - name: The ratchet actually ran
@@ -138,14 +148,19 @@ jobs:
 
       # The device half measures the same classes as the unit half, so it is judged against the
       # same recorded best. It writes no point of its own: one run, one point.
+      - name: Fetch the ratchet
+        # The file this job is judged by, from patuh at RATCHET_REF. It prints the sha it fetched.
+        if: always()
+        run: sh ci/fetch-ratchet.sh
+
       - name: Gate coverage at the recorded best
         if: always()
         run: |
           python3 tools/coverage_point.py \
             --jacoco app/build/reports/jacoco/coverageReportAll/coverageReportAll.xml \
             --totals-json /tmp/coverage-totals-instrumented.json --source-path app
-          python3 ci/coverage_ratchet.py --totals /tmp/coverage-totals-instrumented.json \
-            --history coverage-history.json --marker coverage-ratchet-instrumented.ok
+          python3 "$RUNNER_TEMP/coverage_ratchet.py" --totals /tmp/coverage-totals-instrumented.json \
+            --history coverage-history.json --marker coverage-ratchet-instrumented.ok --slice total
       - name: The ratchet actually ran
         if: always()
         run: |
